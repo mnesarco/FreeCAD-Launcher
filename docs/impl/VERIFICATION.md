@@ -851,7 +851,7 @@ Patch/minor dependency refresh on Flutter 3.47.7 (35 packages, no constraint cha
 - Not yet verified: commit, CI on Ubuntu + Windows (covers the Windows build and the generated
   files/notices drift checks), the portable-zip/AppImage smoke and the real-install + live pass.
 
-### R-56 (2026-12-02, `devel`)
+### R-56 (2026-12-02, `devel`, committed `8706bd3`, released in `v0.4.19`)
 
 Profile icons (D-133). Evidence:
 
