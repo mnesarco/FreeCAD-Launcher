@@ -25,6 +25,7 @@ class ManifestProfileInfo {
     this.channel,
     this.python,
     this.color,
+    this.environment = const {},
   });
 
   final String name;
@@ -34,6 +35,9 @@ class ManifestProfileInfo {
 
   /// Palette seed (ARGB) for the profile color; absent in legacy manifests.
   final int? color;
+
+  /// User-defined launch environment (D-132); absent in legacy manifests.
+  final Map<String, String> environment;
 }
 
 class ManifestAddon {
@@ -116,6 +120,8 @@ String encodeProfileManifest(ProfileManifest manifest) {
       if (manifest.profile.channel != null) 'channel': manifest.profile.channel,
       if (manifest.profile.python != null) 'python': manifest.profile.python,
       if (manifest.profile.color != null) 'color': manifest.profile.color,
+      if (manifest.profile.environment.isNotEmpty)
+        'environment': manifest.profile.environment,
     },
     'addons': [
       for (final addon in manifest.addons)
@@ -176,6 +182,7 @@ Result<ProfileManifest> decodeProfileManifest(String text) {
     channel: _trimmedString(profileJson['channel']),
     python: _trimmedString(profileJson['python']),
     color: profileJson['color'] is int ? profileJson['color'] as int : null,
+    environment: _stringMap(profileJson['environment']),
   );
 
   final configJson = decoded['config'];
@@ -348,4 +355,15 @@ String? _trimmedString(Object? value) {
   }
   final trimmed = value.trim();
   return trimmed.isEmpty ? null : trimmed;
+}
+
+Map<String, String> _stringMap(Object? value) {
+  if (value is! Map) {
+    return const {};
+  }
+  return {
+    for (final entry in value.entries)
+      if (entry.key is String && entry.value is String && entry.key.isNotEmpty)
+        entry.key as String: entry.value as String,
+  };
 }

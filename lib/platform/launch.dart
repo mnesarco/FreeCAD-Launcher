@@ -77,6 +77,7 @@ class FreeCadRuntime {
     required String executablePath,
     required ProfilePaths paths,
     List<String> userArguments = const [],
+    Map<String, String> profileEnvironment = const {},
   }) async {
     final appImageExtractAndRun =
         kind == BuildKind.appimage &&
@@ -90,6 +91,7 @@ class FreeCadRuntime {
       inheritedEnvironment: _environment,
       userArguments: userArguments,
       appImageExtractAndRun: appImageExtractAndRun,
+      profileEnvironment: profileEnvironment,
     );
   }
 

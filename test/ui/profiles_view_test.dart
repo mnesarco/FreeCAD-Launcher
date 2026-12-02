@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/domain/addons/addon.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
+import 'package:freecad_launcher/domain/profiles/profile_env.dart';
 import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
 import 'package:freecad_launcher/l10n/gen/app_localizations.dart';
 import 'package:freecad_launcher/platform/paths.dart';
@@ -118,6 +119,58 @@ void main() {
     expect(created!.iconColor, purple.seed);
   });
 
+  testWidgets('create dialog persists environment variables', (tester) async {
+    await services.database.buildsDao.save(sampleBuild());
+    await pumpProfiles(tester);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'New profile').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Env');
+    await tester.pump();
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('1.1.3').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Add variable'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).at(1), 'MY_PLUGIN_HOME');
+    await tester.enterText(find.byType(TextField).at(2), '/opt/plugin');
+    await tester.pump();
+    expect(tester.getSize(find.byType(TextField).at(1)).width, greaterThan(180));
+    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    for (var frame = 0; frame < 12; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    final created = await tester.runAsync(() => services.profilesRepository.getByName('Env'));
+    expect(decodeProfileEnvironment(created!.envVars), {'MY_PLUGIN_HOME': '/opt/plugin'});
+  });
+
+  testWidgets('create dialog rejects launcher-managed environment keys', (tester) async {
+    await services.database.buildsDao.save(sampleBuild());
+    await pumpProfiles(tester);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'New profile').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Env');
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('1.1.3').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Add variable'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).at(1), 'FREECAD_USER_HOME');
+    await tester.enterText(find.byType(TextField).at(2), '/tmp/escape');
+    await tester.pump();
+
+    expect(find.text('Managed by the launcher'), findsOneWidget);
+    final createButton = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Create'),
+    );
+    expect(createButton.onPressed, isNull);
+  });
+
   group('with a profile', () {
     setUp(() async {
       await services.database.buildsDao.save(sampleBuild());
@@ -189,6 +242,30 @@ void main() {
       final saved = await tester.runAsync(() => services.profilesRepository.getByName('Dev'));
       final teal = profilePalettes.firstWhere((entry) => entry.id == 'teal');
       expect(saved!.iconColor, teal.seed);
+    });
+
+    testWidgets('edit dialog persists environment variables', (tester) async {
+      await pumpProfiles(tester);
+      await tester.tap(find.text('Dev'));
+      for (var frame = 0; frame < 12; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Add variable'));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).at(1), 'MY_VAR');
+      await tester.enterText(find.byType(TextField).at(2), '1');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      for (var frame = 0; frame < 12; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      final saved = await tester.runAsync(() => services.profilesRepository.getByName('Dev'));
+      expect(decodeProfileEnvironment(saved!.envVars), {'MY_VAR': '1'});
     });
 
     testWidgets('summarizes extra badges with an overflow chip in a narrow grid cell', (

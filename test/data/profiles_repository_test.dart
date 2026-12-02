@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/data/repositories/profiles_repository.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
+import 'package:freecad_launcher/domain/profiles/profile_env.dart';
 import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
 import 'package:freecad_launcher/domain/profiles/profile_paths.dart';
 import 'package:freecad_launcher/platform/paths.dart';
@@ -121,6 +122,72 @@ void main() {
     expect(updated.iconColor, profilePalettes[6].seed);
     expect((await repository.getById(created.id))!.iconColor, profilePalettes[6].seed);
     expect((await repository.setColor(profileId: 'nope', color: 0)).isErr, isTrue);
+  });
+
+  test('stores the profile environment and rejects managed keys', () async {
+    final created = await repository.create(
+      name: 'Dev',
+      buildId: 'build-1',
+      environment: const {'MY_VAR': '1', 'EMPTY': ''},
+    );
+
+    expect(created.isOk, isTrue);
+    expect(decodeProfileEnvironment(created.valueOrNull!.envVars), {
+      'MY_VAR': '1',
+      'EMPTY': '',
+    });
+
+    final rejected = await repository.create(
+      name: 'Bad',
+      buildId: 'build-1',
+      environment: const {'FREECAD_USER_HOME': '/tmp'},
+    );
+    expect(rejected.isErr, isTrue);
+    expect(await repository.getByName('Bad'), isNull);
+  });
+
+  test('setEnvironment updates the profile and validates the map', () async {
+    final created = (await repository.create(name: 'Dev', buildId: 'build-1')).valueOrNull!;
+
+    final updated = await repository.setEnvironment(
+      profileId: created.id,
+      environment: const {'A': 'b'},
+    );
+
+    expect(updated.isOk, isTrue);
+    expect(decodeProfileEnvironment(updated.valueOrNull!.envVars), {'A': 'b'});
+    expect(decodeProfileEnvironment((await repository.getById(created.id))!.envVars), {
+      'A': 'b',
+    });
+    expect(
+      (await repository.setEnvironment(profileId: created.id, environment: const {})).isOk,
+      isTrue,
+    );
+    expect((await repository.getById(created.id))!.envVars, isNull);
+    expect(
+      (await repository.setEnvironment(
+        profileId: created.id,
+        environment: const {'TMPDIR': '/x'},
+      )).isErr,
+      isTrue,
+    );
+    expect(
+      (await repository.setEnvironment(profileId: 'nope', environment: const {})).isErr,
+      isTrue,
+    );
+  });
+
+  test('duplicate copies the profile environment', () async {
+    final source = (await repository.create(
+      name: 'Source',
+      buildId: 'build-1',
+      environment: const {'MY_VAR': '1'},
+    )).valueOrNull!;
+
+    final copy = (await repository.duplicate(profileId: source.id, name: 'Copy')).valueOrNull!;
+
+    expect(copy.envVars, source.envVars);
+    expect(decodeProfileEnvironment(copy.envVars), {'MY_VAR': '1'});
   });
 
   test('rejects duplicate names case-insensitively', () async {

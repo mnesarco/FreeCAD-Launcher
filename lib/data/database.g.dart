@@ -1132,6 +1132,17 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _envVarsMeta = const VerificationMeta(
+    'envVars',
+  );
+  @override
+  late final GeneratedColumn<String> envVars = GeneratedColumn<String>(
+    'env_vars',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _buildIdMeta = const VerificationMeta(
     'buildId',
   );
@@ -1207,6 +1218,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     name,
     sortOrder,
     description,
+    envVars,
     buildId,
     pythonVersion,
     iconColor,
@@ -1252,6 +1264,12 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
           data['description']!,
           _descriptionMeta,
         ),
+      );
+    }
+    if (data.containsKey('env_vars')) {
+      context.handle(
+        _envVarsMeta,
+        envVars.isAcceptableOrUnknown(data['env_vars']!, _envVarsMeta),
       );
     }
     if (data.containsKey('build_id')) {
@@ -1329,6 +1347,10 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         DriftSqlType.string,
         data['${effectivePrefix}description'],
       ),
+      envVars: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}env_vars'],
+      ),
       buildId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}build_id'],
@@ -1367,6 +1389,9 @@ class Profile extends DataClass implements Insertable<Profile> {
   final String name;
   final int sortOrder;
   final String? description;
+
+  /// JSON object of user-defined environment variables (D-132).
+  final String? envVars;
   final String buildId;
   final String pythonVersion;
   final int? iconColor;
@@ -1378,6 +1403,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     required this.name,
     required this.sortOrder,
     this.description,
+    this.envVars,
     required this.buildId,
     required this.pythonVersion,
     this.iconColor,
@@ -1393,6 +1419,9 @@ class Profile extends DataClass implements Insertable<Profile> {
     map['sort_order'] = Variable<int>(sortOrder);
     if (!nullToAbsent || description != null) {
       map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || envVars != null) {
+      map['env_vars'] = Variable<String>(envVars);
     }
     map['build_id'] = Variable<String>(buildId);
     map['python_version'] = Variable<String>(pythonVersion);
@@ -1415,6 +1444,9 @@ class Profile extends DataClass implements Insertable<Profile> {
       description: description == null && nullToAbsent
           ? const Value.absent()
           : Value(description),
+      envVars: envVars == null && nullToAbsent
+          ? const Value.absent()
+          : Value(envVars),
       buildId: Value(buildId),
       pythonVersion: Value(pythonVersion),
       iconColor: iconColor == null && nullToAbsent
@@ -1438,6 +1470,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       name: serializer.fromJson<String>(json['name']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       description: serializer.fromJson<String?>(json['description']),
+      envVars: serializer.fromJson<String?>(json['envVars']),
       buildId: serializer.fromJson<String>(json['buildId']),
       pythonVersion: serializer.fromJson<String>(json['pythonVersion']),
       iconColor: serializer.fromJson<int?>(json['iconColor']),
@@ -1454,6 +1487,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       'name': serializer.toJson<String>(name),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'description': serializer.toJson<String?>(description),
+      'envVars': serializer.toJson<String?>(envVars),
       'buildId': serializer.toJson<String>(buildId),
       'pythonVersion': serializer.toJson<String>(pythonVersion),
       'iconColor': serializer.toJson<int?>(iconColor),
@@ -1468,6 +1502,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     String? name,
     int? sortOrder,
     Value<String?> description = const Value.absent(),
+    Value<String?> envVars = const Value.absent(),
     String? buildId,
     String? pythonVersion,
     Value<int?> iconColor = const Value.absent(),
@@ -1479,6 +1514,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     name: name ?? this.name,
     sortOrder: sortOrder ?? this.sortOrder,
     description: description.present ? description.value : this.description,
+    envVars: envVars.present ? envVars.value : this.envVars,
     buildId: buildId ?? this.buildId,
     pythonVersion: pythonVersion ?? this.pythonVersion,
     iconColor: iconColor.present ? iconColor.value : this.iconColor,
@@ -1494,6 +1530,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       description: data.description.present
           ? data.description.value
           : this.description,
+      envVars: data.envVars.present ? data.envVars.value : this.envVars,
       buildId: data.buildId.present ? data.buildId.value : this.buildId,
       pythonVersion: data.pythonVersion.present
           ? data.pythonVersion.value
@@ -1514,6 +1551,7 @@ class Profile extends DataClass implements Insertable<Profile> {
           ..write('name: $name, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('description: $description, ')
+          ..write('envVars: $envVars, ')
           ..write('buildId: $buildId, ')
           ..write('pythonVersion: $pythonVersion, ')
           ..write('iconColor: $iconColor, ')
@@ -1530,6 +1568,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     name,
     sortOrder,
     description,
+    envVars,
     buildId,
     pythonVersion,
     iconColor,
@@ -1545,6 +1584,7 @@ class Profile extends DataClass implements Insertable<Profile> {
           other.name == this.name &&
           other.sortOrder == this.sortOrder &&
           other.description == this.description &&
+          other.envVars == this.envVars &&
           other.buildId == this.buildId &&
           other.pythonVersion == this.pythonVersion &&
           other.iconColor == this.iconColor &&
@@ -1558,6 +1598,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
   final Value<String> name;
   final Value<int> sortOrder;
   final Value<String?> description;
+  final Value<String?> envVars;
   final Value<String> buildId;
   final Value<String> pythonVersion;
   final Value<int?> iconColor;
@@ -1570,6 +1611,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     this.name = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.description = const Value.absent(),
+    this.envVars = const Value.absent(),
     this.buildId = const Value.absent(),
     this.pythonVersion = const Value.absent(),
     this.iconColor = const Value.absent(),
@@ -1583,6 +1625,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     required String name,
     this.sortOrder = const Value.absent(),
     this.description = const Value.absent(),
+    this.envVars = const Value.absent(),
     required String buildId,
     required String pythonVersion,
     this.iconColor = const Value.absent(),
@@ -1601,6 +1644,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Expression<String>? name,
     Expression<int>? sortOrder,
     Expression<String>? description,
+    Expression<String>? envVars,
     Expression<String>? buildId,
     Expression<String>? pythonVersion,
     Expression<int>? iconColor,
@@ -1614,6 +1658,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       if (name != null) 'name': name,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (description != null) 'description': description,
+      if (envVars != null) 'env_vars': envVars,
       if (buildId != null) 'build_id': buildId,
       if (pythonVersion != null) 'python_version': pythonVersion,
       if (iconColor != null) 'icon_color': iconColor,
@@ -1629,6 +1674,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Value<String>? name,
     Value<int>? sortOrder,
     Value<String?>? description,
+    Value<String?>? envVars,
     Value<String>? buildId,
     Value<String>? pythonVersion,
     Value<int?>? iconColor,
@@ -1642,6 +1688,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       name: name ?? this.name,
       sortOrder: sortOrder ?? this.sortOrder,
       description: description ?? this.description,
+      envVars: envVars ?? this.envVars,
       buildId: buildId ?? this.buildId,
       pythonVersion: pythonVersion ?? this.pythonVersion,
       iconColor: iconColor ?? this.iconColor,
@@ -1666,6 +1713,9 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     }
     if (description.present) {
       map['description'] = Variable<String>(description.value);
+    }
+    if (envVars.present) {
+      map['env_vars'] = Variable<String>(envVars.value);
     }
     if (buildId.present) {
       map['build_id'] = Variable<String>(buildId.value);
@@ -1698,6 +1748,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
           ..write('name: $name, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('description: $description, ')
+          ..write('envVars: $envVars, ')
           ..write('buildId: $buildId, ')
           ..write('pythonVersion: $pythonVersion, ')
           ..write('iconColor: $iconColor, ')
@@ -5569,6 +5620,7 @@ typedef $$ProfilesTableCreateCompanionBuilder =
       required String name,
       Value<int> sortOrder,
       Value<String?> description,
+      Value<String?> envVars,
       required String buildId,
       required String pythonVersion,
       Value<int?> iconColor,
@@ -5583,6 +5635,7 @@ typedef $$ProfilesTableUpdateCompanionBuilder =
       Value<String> name,
       Value<int> sortOrder,
       Value<String?> description,
+      Value<String?> envVars,
       Value<String> buildId,
       Value<String> pythonVersion,
       Value<int?> iconColor,
@@ -5697,6 +5750,11 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<String> get description => $composableBuilder(
     column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get envVars => $composableBuilder(
+    column: $table.envVars,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5853,6 +5911,11 @@ class $$ProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get envVars => $composableBuilder(
+    column: $table.envVars,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get pythonVersion => $composableBuilder(
     column: $table.pythonVersion,
     builder: (column) => ColumnOrderings(column),
@@ -5924,6 +5987,9 @@ class $$ProfilesTableAnnotationComposer
     column: $table.description,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get envVars =>
+      $composableBuilder(column: $table.envVars, builder: (column) => column);
 
   GeneratedColumn<String> get pythonVersion => $composableBuilder(
     column: $table.pythonVersion,
@@ -6080,6 +6146,7 @@ class $$ProfilesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<String?> description = const Value.absent(),
+                Value<String?> envVars = const Value.absent(),
                 Value<String> buildId = const Value.absent(),
                 Value<String> pythonVersion = const Value.absent(),
                 Value<int?> iconColor = const Value.absent(),
@@ -6092,6 +6159,7 @@ class $$ProfilesTableTableManager
                 name: name,
                 sortOrder: sortOrder,
                 description: description,
+                envVars: envVars,
                 buildId: buildId,
                 pythonVersion: pythonVersion,
                 iconColor: iconColor,
@@ -6106,6 +6174,7 @@ class $$ProfilesTableTableManager
                 required String name,
                 Value<int> sortOrder = const Value.absent(),
                 Value<String?> description = const Value.absent(),
+                Value<String?> envVars = const Value.absent(),
                 required String buildId,
                 required String pythonVersion,
                 Value<int?> iconColor = const Value.absent(),
@@ -6118,6 +6187,7 @@ class $$ProfilesTableTableManager
                 name: name,
                 sortOrder: sortOrder,
                 description: description,
+                envVars: envVars,
                 buildId: buildId,
                 pythonVersion: pythonVersion,
                 iconColor: iconColor,

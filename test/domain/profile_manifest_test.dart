@@ -15,6 +15,7 @@ ProfileManifest sampleManifest() {
       channel: 'stable',
       python: '3.11',
       color: 0xFF2E7D32,
+      environment: {'MY_PLUGIN_HOME': '/opt/plugin', 'EMPTY': ''},
     ),
     addons: const [
       ManifestAddon(id: 'A2plus', gitRef: 'master', version: '0.4.60', pinned: true),
@@ -50,6 +51,7 @@ void main() {
     expect(manifest.profile.channel, 'stable');
     expect(manifest.profile.python, '3.11');
     expect(manifest.profile.color, 0xFF2E7D32);
+    expect(manifest.profile.environment, {'MY_PLUGIN_HOME': '/opt/plugin', 'EMPTY': ''});
     expect(manifest.addons.length, 2);
     expect(manifest.addons.first.id, 'A2plus');
     expect(manifest.addons.first.gitRef, 'master');
@@ -81,14 +83,17 @@ void main() {
     expect(addons.last.gitRef, 'main');
   });
 
-  test('legacy manifests without a profile color decode to null', () {
+  test('legacy manifests without a profile color or environment decode to defaults', () {
     final data = jsonDecode(encodeProfileManifest(sampleManifest())) as Map<String, dynamic>;
-    (data['profile'] as Map<String, dynamic>).remove('color');
+    (data['profile'] as Map<String, dynamic>)
+      ..remove('color')
+      ..remove('environment');
 
     final decoded = decodeProfileManifest(jsonEncode(data));
 
     expect(decoded.isOk, isTrue);
     expect(decoded.valueOrNull!.profile.color, isNull);
+    expect(decoded.valueOrNull!.profile.environment, isEmpty);
   });
 
   test('encoded JSON follows the documented schema', () {

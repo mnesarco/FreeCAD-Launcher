@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Frank Martínez <mnesarco at gmail>
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:freecad_launcher/core/result.dart';
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
+import 'package:freecad_launcher/domain/profiles/profile_env.dart';
 import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
 import 'package:freecad_launcher/l10n/gen/app_localizations.dart';
 import 'package:freecad_launcher/state/profiles_controller.dart';
@@ -95,6 +97,8 @@ class _ProfileFormDialog extends StatefulWidget {
 
 class _ProfileFormDialogState extends State<_ProfileFormDialog> {
   late final TextEditingController _nameController;
+  late final List<_EnvironmentRow> _environmentRows;
+  late final Map<String, String> _initialEnvironment;
   String? _buildId;
   late int _color;
   bool _saving = false;
@@ -105,6 +109,11 @@ class _ProfileFormDialogState extends State<_ProfileFormDialog> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.profile?.name ?? '');
+    _initialEnvironment = decodeProfileEnvironment(widget.profile?.envVars);
+    _environmentRows = [
+      for (final entry in _initialEnvironment.entries)
+        _EnvironmentRow(key: entry.key, value: entry.value),
+    ];
     _buildId = widget.profile?.buildId;
     _color =
         widget.profile?.iconColor ??
@@ -114,7 +123,29 @@ class _ProfileFormDialogState extends State<_ProfileFormDialog> {
   @override
   void dispose() {
     _nameController.dispose();
+    for (final row in _environmentRows) {
+      row.dispose();
+    }
     super.dispose();
+  }
+
+  Map<String, String> _environment() => {
+    for (final row in _environmentRows)
+      if (row.keyController.text.trim().isNotEmpty)
+        row.keyController.text.trim(): row.valueController.text,
+  };
+
+  ProfileEnvironmentProblem? _problemFor(_EnvironmentRow row) {
+    if (!row.isFilled) {
+      return null;
+    }
+    return profileEnvironmentKeyProblem(
+      row.keyController.text,
+      otherKeys: [
+        for (final other in _environmentRows)
+          if (!identical(other, row) && other.isFilled) other.keyController.text,
+      ],
+    );
   }
 
   List<Build> _selectableBuilds(Profile? profile) {
@@ -137,14 +168,20 @@ class _ProfileFormDialogState extends State<_ProfileFormDialog> {
     final l10n = AppLocalizations.of(context);
     final name = _nameController.text;
     final buildId = _buildId;
-    if (buildId == null) {
+    if (buildId == null || _environmentRows.any((row) => _problemFor(row) != null)) {
       return;
     }
+    final environment = _environment();
 
     setState(() => _saving = true);
     final result = _isEdit
-        ? await _edit(name, buildId)
-        : await widget.controller.create(name: name, buildId: buildId, iconColor: _color);
+        ? await _edit(name, buildId, environment)
+        : await widget.controller.create(
+            name: name,
+            buildId: buildId,
+            iconColor: _color,
+            environment: environment,
+          );
     if (!mounted) {
       return;
     }
@@ -159,7 +196,11 @@ class _ProfileFormDialogState extends State<_ProfileFormDialog> {
     });
   }
 
-  Future<Result<Profile>> _edit(String name, String buildId) async {
+  Future<Result<Profile>> _edit(
+    String name,
+    String buildId,
+    Map<String, String> environment,
+  ) async {
     final profile = widget.profile!;
     final renamed = await widget.controller.rename(profileId: profile.id, name: name);
     if (renamed.isErr) {
@@ -177,6 +218,15 @@ class _ProfileFormDialogState extends State<_ProfileFormDialog> {
         return Err(recolored.errorOrNull!);
       }
     }
+    if (!mapEquals(_initialEnvironment, environment)) {
+      final updated = await widget.controller.setEnvironment(
+        profileId: profile.id,
+        environment: environment,
+      );
+      if (updated.isErr) {
+        return Err(updated.errorOrNull!);
+      }
+    }
     return renamed;
   }
 
@@ -189,56 +239,132 @@ class _ProfileFormDialogState extends State<_ProfileFormDialog> {
         ? null
         : builds.firstWhere((build) => build.id == _buildId);
     final pythonChanged = selected != null && _pythonChanges(profile, selected);
+    final environmentProblems = <_EnvironmentRow, ProfileEnvironmentProblem>{};
+    for (final row in _environmentRows) {
+      final problem = _problemFor(row);
+      if (problem != null) {
+        environmentProblems[row] = problem;
+      }
+    }
 
     return AlertDialog(
       title: Text(_isEdit ? l10n.profilesEditTitle : l10n.profilesCreateTitle),
       content: SizedBox(
-        width: 480,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            FormRow(
-              label: l10n.profilesName,
-              field: FormTextField(controller: _nameController, autofocus: true),
-            ),
-            if (builds.isEmpty)
-              Text(l10n.profilesNoBuildsMessage)
-            else
-              FormRow(
-                label: l10n.profilesBuild,
-                field: FormDropdown<String>(
-                  value: selected?.id,
-                  items: [
-                    for (final build in builds)
-                      DropdownMenuItem(
-                        value: build.id,
-                        child: Text(
-                          '${build.displayLabel} · ${build.channel.name}'
-                          '${build.pythonVersion == null ? '' : ' · py${build.pythonVersion}'}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: _saving ? null : (value) => setState(() => _buildId = value),
+        width: 600,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.6),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FormRow(
+                  label: l10n.profilesName,
+                  field: FormTextField(controller: _nameController, autofocus: true),
                 ),
-              ),
-            if (pythonChanged)
-              Padding(
-                padding: const EdgeInsets.only(left: formLabelWidth + 12),
-                child: Text(
-                  l10n.profilesBuildChangedWarning,
+                if (builds.isEmpty)
+                  Text(l10n.profilesNoBuildsMessage)
+                else
+                  FormRow(
+                    label: l10n.profilesBuild,
+                    field: FormDropdown<String>(
+                      value: selected?.id,
+                      items: [
+                        for (final build in builds)
+                          DropdownMenuItem(
+                            value: build.id,
+                            child: Text(
+                              '${build.displayLabel} · ${build.channel.name}'
+                              '${build.pythonVersion == null ? '' : ' · py${build.pythonVersion}'}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: _saving ? null : (value) => setState(() => _buildId = value),
+                    ),
+                  ),
+                if (pythonChanged)
+                  Padding(
+                    padding: const EdgeInsets.only(left: formLabelWidth + 12),
+                    child: Text(
+                      l10n.profilesBuildChangedWarning,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                FormRow(
+                  label: l10n.profilesColor,
+                  field: _ProfileColorPicker(
+                    value: _color,
+                    onChanged: _saving ? null : (value) => setState(() => _color = value),
+                  ),
+                ),
+                Text(
+                  '${l10n.profilesEnvironment}:',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l10n.profilesEnvironmentHint,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-              ),
-            FormRow(
-              label: l10n.profilesColor,
-              field: _ProfileColorPicker(
-                value: _color,
-                onChanged: _saving ? null : (value) => setState(() => _color = value),
-              ),
+                const SizedBox(height: 8),
+                for (final row in _environmentRows)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 5,
+                          child: FormTextField(
+                            controller: row.keyController,
+                            hintText: l10n.profilesEnvironmentKey,
+                            enabled: !_saving,
+                            onChanged: (_) => setState(() {}),
+                            errorText: switch (environmentProblems[row]) {
+                              final problem? => _environmentProblemText(l10n, problem),
+                              null => null,
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 6,
+                          child: FormTextField(
+                            controller: row.valueController,
+                            hintText: l10n.profilesEnvironmentValue,
+                            enabled: !_saving,
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: l10n.profilesEnvironmentRemove,
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: _saving
+                              ? null
+                              : () => setState(() {
+                                  _environmentRows.remove(row);
+                                  row.dispose();
+                                }),
+                        ),
+                      ],
+                    ),
+                  ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _saving
+                        ? null
+                        : () => setState(
+                            () => _environmentRows.add(_EnvironmentRow(key: '', value: '')),
+                          ),
+                    icon: const Icon(Icons.add),
+                    label: Text(l10n.profilesEnvironmentAdd),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
       actions: [
@@ -247,7 +373,9 @@ class _ProfileFormDialogState extends State<_ProfileFormDialog> {
           child: Text(l10n.versionsCancel),
         ),
         FilledButton(
-          onPressed: _saving || _buildId == null ? null : _submit,
+          onPressed: _saving || _buildId == null || environmentProblems.isNotEmpty
+              ? null
+              : _submit,
           child: Text(_isEdit ? l10n.profilesSave : l10n.profilesCreate),
         ),
       ],
@@ -318,6 +446,34 @@ class _DuplicateProfileDialogState extends State<_DuplicateProfileDialog> {
       ],
     );
   }
+}
+
+class _EnvironmentRow {
+  _EnvironmentRow({required String key, required String value})
+    : keyController = TextEditingController(text: key),
+      valueController = TextEditingController(text: value);
+
+  final TextEditingController keyController;
+  final TextEditingController valueController;
+
+  bool get isFilled => keyController.text.trim().isNotEmpty || valueController.text.isNotEmpty;
+
+  void dispose() {
+    keyController.dispose();
+    valueController.dispose();
+  }
+}
+
+String _environmentProblemText(
+  AppLocalizations l10n,
+  ProfileEnvironmentProblem problem,
+) {
+  return switch (problem) {
+    ProfileEnvironmentProblem.emptyKey => l10n.profilesEnvironmentKeyRequired,
+    ProfileEnvironmentProblem.invalidKey => l10n.profilesEnvironmentInvalidKey,
+    ProfileEnvironmentProblem.duplicateKey => l10n.profilesEnvironmentDuplicate,
+    ProfileEnvironmentProblem.reservedKey => l10n.profilesEnvironmentReserved,
+  };
 }
 
 class _ProfileColorPicker extends StatelessWidget {

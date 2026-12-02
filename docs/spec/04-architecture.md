@@ -113,6 +113,12 @@ Notes:
 - FreeCAD 1.1's versioned user dirs (`v1-1/`) do not apply to custom env dirs; profiles are
   stable across FreeCAD minor upgrades.
 - Windows Qt registry state may remain shared (known limitation; document it).
+- A profile may add user environment variables (D-132): stored as a JSON map in
+  `profiles.envVars`, validated and applied **after** the table above, so they override
+  inherited values but never the launcher-managed keys (`FREECAD_USER_HOME`,
+  `FREECAD_USER_TEMP`, `HOME`, `XDG_*`, `APPDATA`/`LOCALAPPDATA`, `TMPDIR`/`TEMP`/`TMP`,
+  `APPIMAGE_EXTRACT_AND_RUN`). Matching is case-insensitive on Windows. They apply to FreeCAD
+  launches only; pip, the probes and the macro runner keep their own sanitized env.
 - The env is passed as a full map with inherited vars sanitized, never through a shell.
 
 ### 4.2 Executable and argv per build kind

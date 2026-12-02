@@ -164,6 +164,18 @@ news feed with a short excerpt of each post (URL configurable in Settings).
   color automatically; use the **Color** swatch row in the create/edit dialog to change it. The
   color is included in exported manifests and comes back on import.
 
+### Profile environment variables
+
+- Some addons or plugins need environment variables (API keys, library or plugin paths). Open
+  the profile's **Edit** dialog and use **Environment variables** → **Add variable** to set a
+  name and value.
+- They apply only when that profile launches FreeCAD. The launcher's isolation variables
+  (`FREECAD_USER_HOME`, the temp/XDG/AppData directories and `HOME`) are reserved and the dialog
+  rejects them, so a mistake cannot break the profile isolation.
+- Values are stored in plain text and shown by **Show launch command**; do not put secrets there
+  unless you accept that. They are copied when duplicating a profile and included in exported
+  manifests.
+
 ### The profile detail page
 
 - **Overview** — build, channel, Python, health, paths and config file state.

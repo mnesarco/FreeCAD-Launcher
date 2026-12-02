@@ -51,6 +51,11 @@ class ProfilesDao extends DatabaseAccessor<AppDatabase> with _$ProfilesDaoMixin 
         ProfilesCompanion(lastUsedAt: Value(at)),
       );
 
+  Future<int> setEnvVars(String id, String? envVars, DateTime at) =>
+      (update(profiles)..where((t) => t.id.equals(id))).write(
+        ProfilesCompanion(envVars: Value(envVars), updatedAt: Value(at)),
+      );
+
   Future<int> countByBuild(String buildId) async {
     final count = countAll();
     final query = selectOnly(profiles)

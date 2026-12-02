@@ -3,7 +3,7 @@
 > Live file. Every session updates this at start and end. Keep it short — details belong in
 > `TASKS.md` and `DECISIONS.md`.
 
-- **Updated**: 2026-11-02
+- **Updated**: 2026-12-02
 - **Current work**: **`v0.4.17` published (pre-release)** carrying **R-54/D-131**: FreeCAD
   `weekly-2026.10.28` launched from the released launcher AppImage failed to import `pyexpat`
   (`undefined symbol: XML_SetAllocTrackerActivationThreshold`, GitHub issue #9 — MCP+ addon and
@@ -125,7 +125,7 @@
   M8-05 clean-VM Linux pass ready)
 - **Active branch**: `devel` (public, pushed to `origin/devel`) — `main` is reserved for a future
   release line
-- **Last session**: 2026-10-16
+- **Last session**: 2026-12-02
 - **Plan**: `docs/impl/PLAN-M8-windows-release.md` — the session saves progress there and in
   `TASKS.md` so work can resume after an interruption.
 - **Decisions this session**: **D-128** (four-channel model: catalog-derived stable line — highest
@@ -976,6 +976,10 @@
 | 2026-10-04 | R-30 | **History Workbench install fixed** (owner report): its GitHub archive carries 3 git symlinks (one absolute to the author's machine), and the D-039 extractor hard-failed on any symlink. **D-113** changes the policy to *skip and report*: `SafeArchiveExtractor` never creates links and emits `SkippedArchiveEntry{path,target}` via `onWarning`; `AddonInstaller` propagates them; `AddonsController.installWarnings` + `appLogger.warn` + job detail; addon installs show a “Some files were skipped” dialog listing each path→target (custom flows and build archives log too). Verified against the real `HistoryWorkbench-release.zip` (3 skips, `package.xml` and workbench resources extracted, no link files). Extractor/installer/controller/widget tests updated (+4); 698 tests green, analyze clean | R-30, D-113 | `lib/platform/{archive_extract,addon_installer,build_installer,seven_zip_extractor}.dart`, `lib/state/addons_controller.dart`, `lib/ui/addons/{addon_install_flow,custom_addons_view,addon_install_warnings_dialog}.dart`, `lib/l10n/**`, `test/**`, `docs/{spec/06-integrations,user-guide}.md`, `docs/impl/{DECISIONS,TASKS,STATUS}.md` |
 
 | 2026-10-05 | R64 | **v0.4.5 pre-release published** (owner request): `devel` pushed to `origin` (`68289a6..f6b5ac4`, 6 commits: B-19/B-20, R-29, Windows hardening b412b76, R-30, version bump); version 0.4.4 → 0.4.5 (`check_version.sh` OK, analyze clean, 698 tests green); manual `release.yml` run 37263850706 (`create_release=true`, tag `v0.4.5`, `prerelease=true`) green on appimage/windows/publish and published the GitHub pre-release with `FreeCADLauncher-0.4.5-windows-x86_64.zip` + `.sha256` and `FreeCADLauncher-0.4.5-x86_64.AppImage` + `.sha256` + `.zsync`; both sidecars verified after download, AppImage `--version` = 0.4.5 (exit 0), zip checked for `7zr.exe`/license/notices | B-19, B-20, R-29, R-30, D-108..D-113 | `lib/core/constants.dart`, `pubspec.yaml`, `README.md`, `docs/spec/{03-ux,07-distribution}.md`, `docs/impl/{STATUS,VERIFICATION}.md` |
+
+| 2026-12-02 | R-55-plan | **R-55 planned** (owner request: configure environment variables in edit profile): scope confirmed with the owner (shared create/edit dialog, launcher-managed keys blocked, manifest round-trip, launch-only) and recorded as **D-132**; plan at [PLAN-R55-profile-env-vars.md](PLAN-R55-profile-env-vars.md) (schema v8 `profiles.envVars` JSON, tolerant codec/validation, applied last in `LaunchPlanBuilder`, dialog key/value editor, manifest `profile.environment`). No code changed; R-55 is TODO | R-55, D-132 | `docs/impl/{PLAN-R55-profile-env-vars,DECISIONS,TASKS,STATUS}.md` |
+
+| 2026-12-02 | R-55 | **R-55/D-132: per-profile environment variables implemented** (owner request): schema v8 adds nullable `profiles.envVars` (JSON map); `domain/profiles/profile_env.dart` decodes/encodes the map, validates names (unique case-insensitively) and blocks the launcher-managed keys, then `LaunchPlanBuilder` applies the values last (Windows case-insensitive), fed by `ProfilesController._resolveLaunch` so launches and "Show launch command" share them. Repository `create(environment:)`/`setEnvironment`/`duplicate`; the create/edit dialog has key/value rows with inline errors and a scrollable body; the manifest carries `profile.environment` and import skips reserved keys with a warning. 16 new tests → **838 green (13 skipped)**, analyze clean; a copy of the real v7 DB (33 profiles) migrated to v8 intact. Not run live: GUI click-through / real launch with a user variable (owner check optional); spec 03/04/05, user guide, VERIFICATION §R-55 updated | R-55, D-132 | `lib/data/{database.dart,database.g.dart,tables/profiles.dart,daos/profiles_dao.dart,repositories/profiles_repository.dart}`, `lib/domain/profiles/{profile_env.dart,launch_plan.dart,profile_manifest.dart}`, `lib/state/{profiles_controller,profile_manifest_controller}.dart`, `lib/platform/launch.dart`, `lib/ui/profiles/profile_dialogs.dart`, `lib/l10n/**`, `test/**`, `docs/{spec/03-ux,spec/04-architecture,spec/05-data-model,user-guide}.md`, `docs/impl/{DECISIONS,TASKS,VERIFICATION,STATUS,PLAN-R55-profile-env-vars}.md` |
 
 ## Standing notes for the next agent
 

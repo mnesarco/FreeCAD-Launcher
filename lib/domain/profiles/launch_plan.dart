@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'package:freecad_launcher/domain/builds/build_types.dart';
 import 'package:freecad_launcher/domain/profiles/launch_environment.dart';
+import 'package:freecad_launcher/domain/profiles/profile_env.dart';
 import 'package:freecad_launcher/domain/profiles/profile_paths.dart';
 
 class LaunchPlan {
@@ -24,21 +25,24 @@ abstract final class LaunchPlanBuilder {
     required Map<String, String> inheritedEnvironment,
     List<String> userArguments = const [],
     bool appImageExtractAndRun = false,
+    Map<String, String> profileEnvironment = const {},
   }) {
     final arguments = [...userArguments];
     if (arguments.contains('--version') &&
         !arguments.contains('--console')) {
       arguments.insert(0, '--console');
     }
+    final environment = LaunchEnvironment.build(
+      platform: platform,
+      paths: paths,
+      inherited: inheritedEnvironment,
+      appImageExtractAndRun: appImageExtractAndRun,
+    );
+    applyProfileEnvironment(environment, profileEnvironment, platform: platform);
     return LaunchPlan(
       executable: executablePath,
       arguments: [...arguments, '-u', paths.userCfg, '-s', paths.systemCfg],
-      environment: LaunchEnvironment.build(
-        platform: platform,
-        paths: paths,
-        inherited: inheritedEnvironment,
-        appImageExtractAndRun: appImageExtractAndRun,
-      ),
+      environment: environment,
     );
   }
 }

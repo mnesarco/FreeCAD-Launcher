@@ -460,6 +460,66 @@ abstract class AppLocalizations {
   /// **'Indigo'**
   String get profilesColorIndigo;
 
+  /// No description provided for @profilesEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment variables'**
+  String get profilesEnvironment;
+
+  /// No description provided for @profilesEnvironmentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied when this profile launches FreeCAD.'**
+  String get profilesEnvironmentHint;
+
+  /// No description provided for @profilesEnvironmentAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add variable'**
+  String get profilesEnvironmentAdd;
+
+  /// No description provided for @profilesEnvironmentKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get profilesEnvironmentKey;
+
+  /// No description provided for @profilesEnvironmentValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get profilesEnvironmentValue;
+
+  /// No description provided for @profilesEnvironmentRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove variable'**
+  String get profilesEnvironmentRemove;
+
+  /// No description provided for @profilesEnvironmentKeyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Name is required'**
+  String get profilesEnvironmentKeyRequired;
+
+  /// No description provided for @profilesEnvironmentInvalidKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Use letters, digits and underscores; do not start with a digit'**
+  String get profilesEnvironmentInvalidKey;
+
+  /// No description provided for @profilesEnvironmentDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate name'**
+  String get profilesEnvironmentDuplicate;
+
+  /// No description provided for @profilesEnvironmentReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed by the launcher'**
+  String get profilesEnvironmentReserved;
+
   /// No description provided for @profilesLaunch.
   ///
   /// In en, this message translates to:

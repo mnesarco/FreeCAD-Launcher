@@ -9,6 +9,7 @@ import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/data/repositories/profiles_repository.dart';
 import 'package:freecad_launcher/domain/addons/addon_dependencies.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
+import 'package:freecad_launcher/domain/profiles/profile_env.dart';
 import 'package:freecad_launcher/domain/profiles/profile_manifest.dart';
 import 'package:freecad_launcher/platform/paths.dart';
 import 'package:freecad_launcher/state/profile_manifest_controller.dart';
@@ -96,11 +97,18 @@ void main() {
     List<ManifestAddon> addons = const [],
     List<ManifestPackage> packages = const [],
     List<String> bundles = const [],
+    Map<String, String> environment = const {},
   }) {
     return ProfileManifest(
       exportedAt: DateTime.utc(2026, 9, 20, 10),
       source: const ManifestSource(os: 'linux', arch: 'x86_64'),
-      profile: ManifestProfileInfo(name: name, build: build, channel: channel, python: '3.11'),
+      profile: ManifestProfileInfo(
+        name: name,
+        build: build,
+        channel: channel,
+        python: '3.11',
+        environment: environment,
+      ),
       addons: addons,
       pythonPackages: packages,
       bundles: bundles,
@@ -121,7 +129,11 @@ void main() {
       await db.buildsDao.save(sampleBuild());
       final created = await repositoryFor(
         BuildPlatform.linux,
-      ).create(name: 'Dev', buildId: 'build-1');
+      ).create(
+        name: 'Dev',
+        buildId: 'build-1',
+        environment: const {'MY_PLUGIN_HOME': '/opt/plugin'},
+      );
       final profile = created.valueOrNull!;
       await db.installedAddonsDao.save(
         sampleAddon(profileId: profile.id, addonId: 'A2plus', version: '0.4.60'),
@@ -153,6 +165,7 @@ void main() {
       expect(manifest.profile.build, '1.1.3');
       expect(manifest.profile.channel, 'stable');
       expect(manifest.profile.python, '3.11');
+      expect(manifest.profile.environment, {'MY_PLUGIN_HOME': '/opt/plugin'});
       expect(manifest.addons.single.id, 'A2plus');
       expect(manifest.addons.single.version, '0.4.60');
       expect(manifest.addons.single.pinned, isTrue);
@@ -453,6 +466,31 @@ void main() {
       expect(outcome.packagesFailed.single, 'numpy: pip failed');
       expect(await db.profilesDao.getById(outcome.profile.id), isNotNull);
     });
+  });
+
+  test('imports valid environment variables and skips reserved ones', () async {
+    await db.buildsDao.save(sampleBuild());
+    final controller = controllerFor();
+    final preview = (await controller.previewImport(
+      encodeProfileManifest(
+        manifestFor(
+          name: 'Dev',
+          environment: const {'MY_VAR': '1', 'FREECAD_USER_HOME': '/tmp'},
+        ),
+      ),
+    )).valueOrNull!;
+
+    final result = await controller.importManifest(
+      preview: preview,
+      name: 'Dev',
+      buildId: preview.matchingBuild!.id,
+      reinstall: false,
+    );
+
+    expect(result.isOk, isTrue);
+    final outcome = result.valueOrNull!;
+    expect(decodeProfileEnvironment(outcome.profile.envVars), {'MY_VAR': '1'});
+    expect(outcome.warnings.join('; '), contains('FREECAD_USER_HOME'));
   });
 
   test('imports a Linux-exported manifest on a Windows-configured launcher', () async {

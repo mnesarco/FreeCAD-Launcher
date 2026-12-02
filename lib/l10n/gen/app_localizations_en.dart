@@ -202,6 +202,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profilesColorIndigo => 'Indigo';
 
   @override
+  String get profilesEnvironment => 'Environment variables';
+
+  @override
+  String get profilesEnvironmentHint =>
+      'Applied when this profile launches FreeCAD.';
+
+  @override
+  String get profilesEnvironmentAdd => 'Add variable';
+
+  @override
+  String get profilesEnvironmentKey => 'Name';
+
+  @override
+  String get profilesEnvironmentValue => 'Value';
+
+  @override
+  String get profilesEnvironmentRemove => 'Remove variable';
+
+  @override
+  String get profilesEnvironmentKeyRequired => 'Name is required';
+
+  @override
+  String get profilesEnvironmentInvalidKey =>
+      'Use letters, digits and underscores; do not start with a digit';
+
+  @override
+  String get profilesEnvironmentDuplicate => 'Duplicate name';
+
+  @override
+  String get profilesEnvironmentReserved => 'Managed by the launcher';
+
+  @override
   String get profilesLaunch => 'Launch';
 
   @override

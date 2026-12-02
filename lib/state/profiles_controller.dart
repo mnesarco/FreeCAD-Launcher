@@ -14,6 +14,7 @@ import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/data/repositories/profiles_repository.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
 import 'package:freecad_launcher/domain/profiles/launch_plan.dart';
+import 'package:freecad_launcher/domain/profiles/profile_env.dart';
 import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
 import 'package:freecad_launcher/platform/config_snapshots.dart';
 import 'package:freecad_launcher/platform/directory_size.dart';
@@ -197,6 +198,13 @@ class ProfilesController {
     return _repository.setColor(profileId: profileId, color: color);
   }
 
+  Future<Result<Profile>> setEnvironment({
+    required String profileId,
+    required Map<String, String> environment,
+  }) {
+    return _repository.setEnvironment(profileId: profileId, environment: environment);
+  }
+
   bool _colorBackfillDone = false;
 
   void _backfillMissingColors(List<Profile> profiles) {
@@ -221,12 +229,14 @@ class ProfilesController {
     required String buildId,
     String? description,
     int? iconColor,
+    Map<String, String> environment = const {},
   }) async {
     final result = await _repository.create(
       name: name,
       buildId: buildId,
       description: description,
       iconColor: iconColor,
+      environment: environment,
     );
     if (result.isOk) {
       unawaited(refreshSizes());
@@ -355,6 +365,7 @@ class ProfilesController {
       executablePath: build.localPath,
       paths: _paths.profilePaths(profile.id),
       userArguments: userArguments,
+      profileEnvironment: decodeProfileEnvironment(profile.envVars),
     );
     return Ok(_LaunchContext(profile: profile, build: build, plan: plan));
   }

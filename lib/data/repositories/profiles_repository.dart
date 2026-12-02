@@ -10,6 +10,7 @@ import 'package:freecad_launcher/core/errors.dart';
 import 'package:freecad_launcher/core/result.dart';
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
+import 'package:freecad_launcher/domain/profiles/profile_env.dart';
 import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
 import 'package:freecad_launcher/domain/profiles/profile_paths.dart';
 import 'package:freecad_launcher/domain/profiles/profile_rules.dart';
@@ -65,16 +66,42 @@ class ProfilesRepository {
     return Ok(updated);
   }
 
+  Future<Result<Profile>> setEnvironment({
+    required String profileId,
+    required Map<String, String> environment,
+  }) async {
+    final profile = await _database.profilesDao.getById(profileId);
+    if (profile == null) {
+      return const Err(AppError(message: 'Profile not found'));
+    }
+    final issue = validateProfileEnvironment(environment);
+    if (issue != null) {
+      return Err(AppError(message: issue));
+    }
+    final now = _clock();
+    final updated = profile.copyWith(
+      envVars: Value(encodeProfileEnvironment(environment)),
+      updatedAt: now,
+    );
+    await _database.profilesDao.setEnvVars(profileId, updated.envVars, now);
+    return Ok(updated);
+  }
+
   Future<Result<Profile>> create({
     required String name,
     required String buildId,
     String? description,
     int? iconColor,
+    Map<String, String> environment = const {},
   }) async {
     final normalized = normalizeProfileName(name);
     final nameIssue = validateProfileName(normalized);
     if (nameIssue != null) {
       return Err(_nameError(nameIssue));
+    }
+    final environmentIssue = validateProfileEnvironment(environment);
+    if (environmentIssue != null) {
+      return Err(AppError(message: environmentIssue));
     }
     if (await _database.profilesDao.getByName(normalized) != null) {
       return Err(_duplicateNameError(normalized));
@@ -101,6 +128,7 @@ class ProfilesRepository {
       name: normalized,
       sortOrder: await _database.profilesDao.nextSortOrder(),
       description: description,
+      envVars: encodeProfileEnvironment(environment),
       buildId: build.id,
       pythonVersion: build.pythonVersion!,
       iconColor: iconColor ?? nextProfileColor(existingColors),
@@ -159,6 +187,7 @@ class ProfilesRepository {
       name: normalized,
       sortOrder: await _database.profilesDao.nextSortOrder(),
       description: source.description,
+      envVars: source.envVars,
       buildId: source.buildId,
       pythonVersion: source.pythonVersion,
       iconColor: source.iconColor,

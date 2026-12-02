@@ -794,6 +794,29 @@ Deterministic fake-process waits (flaky platform tests). Evidence:
   message after ~300 attempts. Green on repeated runs including 3 with all 12 cores saturated
   by `yes`.
 
+### R-55 (2026-12-02, `devel`)
+
+Per-profile environment variables (D-132). Evidence:
+
+- `profile_env_test`: decode tolerates null/empty/malformed/non-string payloads, encode stores
+  `null` for empty maps; validation rejects empty, malformed, duplicate and reserved names;
+  apply overrides inherited values, never the managed keys, and matches case-insensitively on
+  Windows only; the managed-key set covers every key `LaunchEnvironment.build` writes on all
+  three platforms; `LaunchPlanBuilder` carries the variables into the plan.
+- Repository: `create(environment:)` persists and rejects managed keys; `setEnvironment`
+  updates, clears (`null`) and validates; `duplicate` copies `envVars`.
+- Controller: `planFor` includes the profile variables next to the isolation env.
+- Manifest: codec round-trips `profile.environment`, legacy manifests decode empty; import keeps
+  valid entries and warns about reserved ones.
+- Widget: create and edit dialogs persist variables; a reserved key shows "Managed by the
+  launcher" and disables Create.
+- Migration: a copy of the real v7 dev DB (33 profiles) opened through `AppDatabase` reports
+  `PRAGMA user_version = 8`, all 33 rows kept and `env_vars IS NULL` for all of them.
+- `flutter analyze` clean; full suite **838 green (13 skipped)**.
+- Not run live: the GUI click-through and a real FreeCAD launch with a user variable (the launch
+  env path is covered by `launch_plan_test` and `profiles_controller_test`); owner check
+  optional.
+
 ## 5. When something fails
 
 1. Capture the job log tail and app logs from `logs/`.

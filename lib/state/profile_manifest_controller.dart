@@ -5,12 +5,14 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'package:freecad_launcher/core/errors.dart';
+import 'package:freecad_launcher/core/log.dart';
 import 'package:freecad_launcher/core/result.dart';
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/data/repositories/profiles_repository.dart';
 import 'package:freecad_launcher/domain/addons/addon_dependencies.dart';
 import 'package:freecad_launcher/domain/addons/addon_source.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
+import 'package:freecad_launcher/domain/profiles/profile_env.dart';
 import 'package:freecad_launcher/domain/profiles/profile_manifest.dart';
 import 'package:freecad_launcher/domain/profiles/profile_paths.dart';
 import 'package:freecad_launcher/domain/profiles/profile_rules.dart';
@@ -126,6 +128,7 @@ class ProfileManifestController {
           channel: build?.channel.name,
           python: profile.pythonVersion,
           color: profile.iconColor,
+          environment: decodeProfileEnvironment(profile.envVars),
         ),
         addons: [
           for (final addon in addons)
@@ -197,10 +200,27 @@ class ProfileManifestController {
     bool installRequirements = false,
     void Function(String step)? onStep,
   }) async {
+    final environment = <String, String>{};
+    final skippedEnvironment = <String>[];
+    for (final entry in preview.manifest.profile.environment.entries) {
+      final key = entry.key.trim();
+      if (profileEnvironmentKeyProblem(key, otherKeys: environment.keys) != null) {
+        skippedEnvironment.add(key.isEmpty ? '(empty)' : key);
+        continue;
+      }
+      environment[key] = entry.value;
+    }
+    if (skippedEnvironment.isNotEmpty) {
+      appLogger.warn(
+        'Skipped imported environment variables: ${skippedEnvironment.join(', ')}',
+      );
+    }
+
     final created = await _repository.create(
       name: name,
       buildId: buildId,
       iconColor: preview.manifest.profile.color,
+      environment: environment,
     );
     if (created.isErr) {
       return Err(created.errorOrNull!);
@@ -301,6 +321,8 @@ class ProfileManifestController {
         packagesFailed: packagesFailed,
         warnings: [
           for (final name in preview.missingBundles) 'Collection "$name" is not available',
+          if (skippedEnvironment.isNotEmpty)
+            'Skipped environment variables: ${skippedEnvironment.join(', ')}',
         ],
       ),
     );

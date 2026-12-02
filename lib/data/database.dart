@@ -54,7 +54,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.inMemory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -82,6 +82,9 @@ class AppDatabase extends _$AppDatabase {
           'UPDATE profiles SET sort_order = '
           '(SELECT COUNT(*) FROM profiles AS p2 WHERE p2.name < profiles.name)',
         );
+      }
+      if (from < 8) {
+        await m.addColumn(profiles, profiles.envVars);
       }
     },
     beforeOpen: (details) async {

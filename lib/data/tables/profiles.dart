@@ -14,6 +14,9 @@ class Profiles extends Table {
 
   TextColumn get description => text().nullable()();
 
+  /// JSON object of user-defined environment variables (D-132).
+  TextColumn get envVars => text().nullable()();
+
   TextColumn get buildId => text().references(Builds, #id, onDelete: KeyAction.restrict)();
 
   TextColumn get pythonVersion => text()();

@@ -3057,3 +3057,28 @@ Template:
 - **Refs**: `TASKS.md` R-54, R-19, D-098, `lib/domain/profiles/launch_environment.dart`,
   `lib/platform/{file_actions,freecad_macro_runner,python_probe}.dart`,
   `test/domain/launch_environment_test.dart`, GitHub issue #9
+
+### D-132 — Per-profile environment variables are launch-only and cannot override isolation (R-55)
+- **Date**: 2026-12-02
+- **Status**: Accepted
+- **Context**: addons and custom builds frequently need per-profile environment variables (API
+  keys, library/plugin paths), but the launch env is fully derived by `LaunchEnvironment` from
+  the inherited environment plus the profile paths (D-005/D-029). There is no place to add user
+  values, and the profile has no extra config store beyond its columns.
+- **Decision**: `profiles.envVars` (schema v8, nullable JSON object text) holds a string map. A
+  key/value editor in the shared create/edit profile dialog validates keys
+  (`^[A-Za-z_][A-Za-z0-9_]*$`, unique case-insensitively) and rejects the keys the launcher
+  writes (`FREECAD_USER_HOME`, `FREECAD_USER_TEMP`, `HOME`, `XDG_*`, `TMPDIR`, `TEMP`, `TMP`,
+  `APPDATA`, `LOCALAPPDATA`, `APPIMAGE_EXTRACT_AND_RUN`). Variables are applied last in
+  `LaunchPlanBuilder`, after the isolation env, so they override inherited values but never the
+  managed keys; matching is case-insensitive on Windows. They apply to FreeCAD launches only —
+  pip, probes and the macro runner keep the D-118/D-131 sanitized env. Duplicate copies them,
+  "Show launch command" previews them, and the manifest carries them under
+  `profile.environment` (invalid/reserved entries on import are skipped and logged).
+- **Consequences**: users can tune one profile without touching the system or another profile,
+  and cannot silently break isolation. Values are plain text in the DB and visible in the launch
+  preview (and clipboard), so secrets entered there are exposed to anyone who can read the DB or
+  the preview; launch logs still record only executable/args. The reserved list must stay in
+  sync with `LaunchEnvironment` (asserted by a test).
+- **Refs**: `TASKS.md` R-55, `docs/impl/PLAN-R55-profile-env-vars.md`, D-005, D-029, D-075,
+  D-131, spec 04 §4.1, `lib/domain/profiles/{launch_environment,launch_plan,profile_env}.dart`

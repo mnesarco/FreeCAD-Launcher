@@ -167,7 +167,11 @@ void main() {
   });
 
   test('planFor returns the isolated plan and blocks unhealthy builds', () async {
-    final created = await repository.create(name: 'Dev', buildId: 'build-1');
+    final created = await repository.create(
+      name: 'Dev',
+      buildId: 'build-1',
+      environment: const {'MY_PLUGIN_HOME': '/opt/plugin'},
+    );
     final profileId = created.valueOrNull!.id;
     final controller = buildController();
 
@@ -183,6 +187,7 @@ void main() {
       paths.profilePaths(profileId).systemCfg,
     ]);
     expect(plan.environment['FREECAD_USER_HOME'], paths.profilePaths(profileId).root);
+    expect(plan.environment['MY_PLUGIN_HOME'], '/opt/plugin');
 
     await db.buildsDao.updateStatus('build-1', BuildStatus.missing);
     expect((await controller.planFor(profileId)).isErr, isTrue);
