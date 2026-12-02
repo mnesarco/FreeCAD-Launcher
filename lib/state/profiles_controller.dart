@@ -198,6 +198,10 @@ class ProfilesController {
     return _repository.setColor(profileId: profileId, color: color);
   }
 
+  Future<Result<Profile>> setIcon({required String profileId, required String icon}) {
+    return _repository.setIcon(profileId: profileId, icon: icon);
+  }
+
   Future<Result<Profile>> setEnvironment({
     required String profileId,
     required Map<String, String> environment,
@@ -229,6 +233,7 @@ class ProfilesController {
     required String buildId,
     String? description,
     int? iconColor,
+    String? icon,
     Map<String, String> environment = const {},
   }) async {
     final result = await _repository.create(
@@ -236,6 +241,7 @@ class ProfilesController {
       buildId: buildId,
       description: description,
       iconColor: iconColor,
+      icon: icon,
       environment: environment,
     );
     if (result.isOk) {

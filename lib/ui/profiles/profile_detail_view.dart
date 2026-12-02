@@ -23,6 +23,7 @@ import 'package:freecad_launcher/ui/profiles/config_snapshots_view.dart';
 import 'package:freecad_launcher/ui/profiles/launch_command_dialog.dart';
 import 'package:freecad_launcher/ui/profiles/profile_actions.dart';
 import 'package:freecad_launcher/ui/profiles/profile_dialogs.dart';
+import 'package:freecad_launcher/ui/profiles/profile_icon_data.dart';
 import 'package:freecad_launcher/ui/theme/profile_palette_theme.dart';
 import 'package:freecad_launcher/ui/widgets/compact_badge.dart';
 import 'package:freecad_launcher/ui/widgets/empty_state.dart';
@@ -85,6 +86,7 @@ class ProfileDetailView extends SignalWidget {
         children: [
           _DetailHeader(
             title: current.name,
+            icon: profileIconOf(current.icon),
             accentColor: profileColorScheme(
               profileColorOf(current.iconColor),
               Theme.of(context).brightness,
@@ -143,10 +145,12 @@ class _DetailHeader extends StatelessWidget {
     required this.onShowCommand,
     required this.onOpenFolder,
     required this.onEdit,
+    this.icon = Icons.workspaces,
     this.accentColor,
   });
 
   final String title;
+  final IconData icon;
   final Color? accentColor;
   final VoidCallback onBack;
   final bool running;
@@ -168,7 +172,7 @@ class _DetailHeader extends StatelessWidget {
             onPressed: onBack,
           ),
           if (accentColor != null) ...[
-            Icon(Icons.workspaces, size: 20, color: accentColor),
+            Icon(icon, size: 20, color: accentColor),
             const SizedBox(width: 8),
           ],
           Expanded(

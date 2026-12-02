@@ -25,6 +25,7 @@ class ManifestProfileInfo {
     this.channel,
     this.python,
     this.color,
+    this.icon,
     this.environment = const {},
   });
 
@@ -35,6 +36,9 @@ class ManifestProfileInfo {
 
   /// Palette seed (ARGB) for the profile color; absent in legacy manifests.
   final int? color;
+
+  /// Curated profile icon id; absent in legacy manifests.
+  final String? icon;
 
   /// User-defined launch environment (D-132); absent in legacy manifests.
   final Map<String, String> environment;
@@ -120,6 +124,7 @@ String encodeProfileManifest(ProfileManifest manifest) {
       if (manifest.profile.channel != null) 'channel': manifest.profile.channel,
       if (manifest.profile.python != null) 'python': manifest.profile.python,
       if (manifest.profile.color != null) 'color': manifest.profile.color,
+      if (manifest.profile.icon != null) 'icon': manifest.profile.icon,
       if (manifest.profile.environment.isNotEmpty)
         'environment': manifest.profile.environment,
     },
@@ -182,6 +187,7 @@ Result<ProfileManifest> decodeProfileManifest(String text) {
     channel: _trimmedString(profileJson['channel']),
     python: _trimmedString(profileJson['python']),
     color: profileJson['color'] is int ? profileJson['color'] as int : null,
+    icon: _trimmedString(profileJson['icon']),
     environment: _stringMap(profileJson['environment']),
   );
 

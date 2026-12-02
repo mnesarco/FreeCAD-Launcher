@@ -394,6 +394,108 @@ abstract class AppLocalizations {
   /// **'Could not delete the profile'**
   String get profilesDeleteFailed;
 
+  /// No description provided for @profilesIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get profilesIcon;
+
+  /// No description provided for @profilesIconWorkspaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspaces'**
+  String get profilesIconWorkspaces;
+
+  /// No description provided for @profilesIconEngineering.
+  ///
+  /// In en, this message translates to:
+  /// **'Engineering'**
+  String get profilesIconEngineering;
+
+  /// No description provided for @profilesIconArchitecture.
+  ///
+  /// In en, this message translates to:
+  /// **'Architecture'**
+  String get profilesIconArchitecture;
+
+  /// No description provided for @profilesIconScience.
+  ///
+  /// In en, this message translates to:
+  /// **'Science'**
+  String get profilesIconScience;
+
+  /// No description provided for @profilesIconBiotech.
+  ///
+  /// In en, this message translates to:
+  /// **'Biotech'**
+  String get profilesIconBiotech;
+
+  /// No description provided for @profilesIconManufacturing.
+  ///
+  /// In en, this message translates to:
+  /// **'Manufacturing'**
+  String get profilesIconManufacturing;
+
+  /// No description provided for @profilesIconDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get profilesIconDesign;
+
+  /// No description provided for @profilesIconView3d.
+  ///
+  /// In en, this message translates to:
+  /// **'3D'**
+  String get profilesIconView3d;
+
+  /// No description provided for @profilesIconConstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Construction'**
+  String get profilesIconConstruction;
+
+  /// No description provided for @profilesIconTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get profilesIconTools;
+
+  /// No description provided for @profilesIconElectrical.
+  ///
+  /// In en, this message translates to:
+  /// **'Electrical'**
+  String get profilesIconElectrical;
+
+  /// No description provided for @profilesIconChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Chip'**
+  String get profilesIconChip;
+
+  /// No description provided for @profilesIconPrinting.
+  ///
+  /// In en, this message translates to:
+  /// **'3D printing'**
+  String get profilesIconPrinting;
+
+  /// No description provided for @profilesIconTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal'**
+  String get profilesIconTerminal;
+
+  /// No description provided for @profilesIconGlobe.
+  ///
+  /// In en, this message translates to:
+  /// **'Globe'**
+  String get profilesIconGlobe;
+
+  /// No description provided for @profilesIconRocket.
+  ///
+  /// In en, this message translates to:
+  /// **'Experiments'**
+  String get profilesIconRocket;
+
   /// No description provided for @profilesColor.
   ///
   /// In en, this message translates to:

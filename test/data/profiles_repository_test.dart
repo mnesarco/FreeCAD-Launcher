@@ -7,6 +7,7 @@ import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/data/repositories/profiles_repository.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
 import 'package:freecad_launcher/domain/profiles/profile_env.dart';
+import 'package:freecad_launcher/domain/profiles/profile_icons.dart';
 import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
 import 'package:freecad_launcher/domain/profiles/profile_paths.dart';
 import 'package:freecad_launcher/platform/paths.dart';
@@ -84,10 +85,12 @@ void main() {
   test('duplicate appends at the end and saveOrder round-trips', () async {
     final first = (await repository.create(name: 'First', buildId: 'build-1')).valueOrNull!;
     final second = (await repository.create(name: 'Second', buildId: 'build-1')).valueOrNull!;
+    await repository.setIcon(profileId: first.id, icon: 'chip');
     final copy = (await repository.duplicate(profileId: first.id, name: 'Copy')).valueOrNull!;
 
     expect(copy.sortOrder, 2);
     expect(copy.iconColor, first.iconColor);
+    expect(copy.icon, 'chip');
 
     final result = await repository.saveOrder([copy.id, second.id, first.id]);
 
@@ -122,6 +125,36 @@ void main() {
     expect(updated.iconColor, profilePalettes[6].seed);
     expect((await repository.getById(created.id))!.iconColor, profilePalettes[6].seed);
     expect((await repository.setColor(profileId: 'nope', color: 0)).isErr, isTrue);
+  });
+
+  test('defaults the icon and updates it through setIcon', () async {
+    final created = (await repository.create(name: 'Dev', buildId: 'build-1')).valueOrNull!;
+    expect(created.icon, defaultProfileIconId);
+
+    final updated = (await repository.setIcon(
+      profileId: created.id,
+      icon: 'science',
+    )).valueOrNull!;
+
+    expect(updated.icon, 'science');
+    expect((await repository.getById(created.id))!.icon, 'science');
+    expect((await repository.setIcon(profileId: 'nope', icon: 'science')).isErr, isTrue);
+  });
+
+  test('keeps an explicit icon and normalizes unknown ids on create', () async {
+    final explicit = (await repository.create(
+      name: 'Dev',
+      buildId: 'build-1',
+      icon: 'rocket',
+    )).valueOrNull!;
+    expect(explicit.icon, 'rocket');
+
+    final unknown = (await repository.create(
+      name: 'Lab',
+      buildId: 'build-1',
+      icon: 'no-such-icon',
+    )).valueOrNull!;
+    expect(unknown.icon, defaultProfileIconId);
   });
 
   test('stores the profile environment and rejects managed keys', () async {

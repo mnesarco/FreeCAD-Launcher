@@ -10,6 +10,7 @@ import 'package:freecad_launcher/data/repositories/profiles_repository.dart';
 import 'package:freecad_launcher/domain/addons/addon_dependencies.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
 import 'package:freecad_launcher/domain/profiles/profile_env.dart';
+import 'package:freecad_launcher/domain/profiles/profile_icons.dart';
 import 'package:freecad_launcher/domain/profiles/profile_manifest.dart';
 import 'package:freecad_launcher/platform/paths.dart';
 import 'package:freecad_launcher/state/profile_manifest_controller.dart';
@@ -98,6 +99,7 @@ void main() {
     List<ManifestPackage> packages = const [],
     List<String> bundles = const [],
     Map<String, String> environment = const {},
+    String? icon,
   }) {
     return ProfileManifest(
       exportedAt: DateTime.utc(2026, 9, 20, 10),
@@ -107,6 +109,7 @@ void main() {
         build: build,
         channel: channel,
         python: '3.11',
+        icon: icon,
         environment: environment,
       ),
       addons: addons,
@@ -165,6 +168,7 @@ void main() {
       expect(manifest.profile.build, '1.1.3');
       expect(manifest.profile.channel, 'stable');
       expect(manifest.profile.python, '3.11');
+      expect(manifest.profile.icon, defaultProfileIconId);
       expect(manifest.profile.environment, {'MY_PLUGIN_HOME': '/opt/plugin'});
       expect(manifest.addons.single.id, 'A2plus');
       expect(manifest.addons.single.version, '0.4.60');
@@ -491,6 +495,29 @@ void main() {
     final outcome = result.valueOrNull!;
     expect(decodeProfileEnvironment(outcome.profile.envVars), {'MY_VAR': '1'});
     expect(outcome.warnings.join('; '), contains('FREECAD_USER_HOME'));
+  });
+
+  test('imports the profile icon and falls back for unknown ids', () async {
+    await db.buildsDao.save(sampleBuild());
+    final controller = controllerFor();
+
+    Future<Profile> importIcon(String? icon) async {
+      final preview = (await controller.previewImport(
+        encodeProfileManifest(manifestFor(name: 'Dev-$icon', icon: icon)),
+      )).valueOrNull!;
+      final result = await controller.importManifest(
+        preview: preview,
+        name: preview.suggestedName,
+        buildId: preview.matchingBuild!.id,
+        reinstall: false,
+      );
+      expect(result.isOk, isTrue);
+      return result.valueOrNull!.profile;
+    }
+
+    expect((await importIcon('rocket')).icon, 'rocket');
+    expect((await importIcon('no-such-icon')).icon, defaultProfileIconId);
+    expect((await importIcon(null)).icon, defaultProfileIconId);
   });
 
   test('imports a Linux-exported manifest on a Windows-configured launcher', () async {

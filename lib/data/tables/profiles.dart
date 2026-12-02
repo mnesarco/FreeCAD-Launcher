@@ -23,6 +23,9 @@ class Profiles extends Table {
 
   IntColumn get iconColor => integer().nullable()();
 
+  /// Curated profile icon id (see `domain/profiles/profile_icons.dart`).
+  TextColumn get icon => text().nullable()();
+
   DateTimeColumn get createdAt => dateTime()();
 
   DateTimeColumn get updatedAt => dateTime()();

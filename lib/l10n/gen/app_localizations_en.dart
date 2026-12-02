@@ -169,6 +169,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profilesDeleteFailed => 'Could not delete the profile';
 
   @override
+  String get profilesIcon => 'Icon';
+
+  @override
+  String get profilesIconWorkspaces => 'Workspaces';
+
+  @override
+  String get profilesIconEngineering => 'Engineering';
+
+  @override
+  String get profilesIconArchitecture => 'Architecture';
+
+  @override
+  String get profilesIconScience => 'Science';
+
+  @override
+  String get profilesIconBiotech => 'Biotech';
+
+  @override
+  String get profilesIconManufacturing => 'Manufacturing';
+
+  @override
+  String get profilesIconDesign => 'Design';
+
+  @override
+  String get profilesIconView3d => '3D';
+
+  @override
+  String get profilesIconConstruction => 'Construction';
+
+  @override
+  String get profilesIconTools => 'Tools';
+
+  @override
+  String get profilesIconElectrical => 'Electrical';
+
+  @override
+  String get profilesIconChip => 'Chip';
+
+  @override
+  String get profilesIconPrinting => '3D printing';
+
+  @override
+  String get profilesIconTerminal => 'Terminal';
+
+  @override
+  String get profilesIconGlobe => 'Globe';
+
+  @override
+  String get profilesIconRocket => 'Experiments';
+
+  @override
   String get profilesColor => 'Color';
 
   @override

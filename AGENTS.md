@@ -66,9 +66,10 @@ automatically.
 - **Layering**: `ui/` → `state/` → `domain/` (pure Dart) → `data/` (drift, repositories,
   catalog clients) and `platform/` (process, extraction, checksums, diagnostics, paths).
   `domain/` must not import `ui/`, `state/`, `data/`, or `platform/`.
-- **Drift**: schema v5 with `builds` (incl. `pythonPath`, `label`), `profiles`, `installed_addons`,
-  `python_packages`, `bundles`, `bundle_items`, `macros`, `catalog_cache`, `settings`. DB is an
-  index over the filesystem; a reconciler marks missing/broken entries.
+- **Drift**: schema v9 with `builds` (incl. `pythonPath`, `label`), `profiles` (incl. `sortOrder`,
+  `envVars`, `iconColor`, `icon`), `installed_addons`, `python_packages`, `bundles`, `bundle_items`,
+  `macros`, `catalog_cache`, `settings`. DB is an index over the filesystem; a reconciler marks
+  missing/broken entries.
 - **Builds**: catalog installs are managed copies; user-supplied executables and local
   AppImages are referenced in place (executable paths, symlinks) per D-020/D-023.
 - **Isolation**: shared build + per-profile `FREECAD_USER_HOME` (see decision D-005).

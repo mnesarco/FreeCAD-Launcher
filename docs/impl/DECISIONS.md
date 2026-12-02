@@ -3082,3 +3082,32 @@ Template:
   sync with `LaunchEnvironment` (asserted by a test).
 - **Refs**: `TASKS.md` R-55, `docs/impl/PLAN-R55-profile-env-vars.md`, D-005, D-029, D-075,
   D-131, spec 04 §4.1, `lib/domain/profiles/{launch_environment,launch_plan,profile_env}.dart`
+
+### D-133 — Profiles pick an icon from a curated set, stored as a semantic id (R-56)
+- **Date**: 2026-12-02
+- **Status**: Accepted
+- **Context**: D-125 gave every profile a color identity, but a grid of similarly named profiles
+  (owner request: “allow the user to pick an icon for the profile in addition to the color”) still
+  relies on reading the name. The profiles table already had `iconColor` for identity; no column
+  carried a glyph. The owner chose a curated Material set over free image files or a searchable
+  all-icons picker.
+- **Decision** (owner-approved options):
+  - **Curated set**: 16 fixed Material glyphs in `domain/profiles/profile_icons.dart` (ids only,
+    so `domain/` stays Flutter-free) with the glyph map in `ui/profiles/profile_icon_data.dart`;
+    Workspaces is the default. No custom images, no icon search, no new dependency.
+  - **Storage**: nullable `profiles.icon` TEXT (schema v9, `addColumn`) holding the **semantic
+    id** (`science`), never a codepoint — ids are frozen once shipped because they are also
+    exported. `null` (v8 rows) and unknown ids fall back to `workspaces`; no backfill.
+  - **Assignment**: new profiles default to Workspaces; the dialog's **Icon** row (above the
+    color swatches, tooltip = localized name) changes it, and duplicate copies the source icon.
+  - **Application**: the chosen glyph replaces the hardcoded `Icons.workspaces` on the profile
+    card, the detail header and Home's recent cards, tinted with the D-125 palette color.
+  - **Manifest**: `profile.icon` (id string, additive and optional); import normalizes through
+    `profileIconId`, so an edited/unknown id lands on the default instead of failing.
+- **Consequences**: presentation-only column, no migration of data and no new dependency; the
+  cost is 16 l10n keys and a two-file catalog split (ids in `domain/`, glyphs in `ui/`) that a
+  test keeps in sync. Adding an icon later is code-only, but removing or renaming an id breaks
+  stored profiles and manifests (both degrade to the default).
+- **Refs**: `TASKS.md` R-56, D-017, D-125, spec 03 §2.3, spec 05 §2,
+  `lib/domain/profiles/profile_icons.dart`, `lib/ui/profiles/profile_icon_data.dart`,
+  `lib/ui/profiles/profile_dialogs.dart`, `lib/data/repositories/profiles_repository.dart`

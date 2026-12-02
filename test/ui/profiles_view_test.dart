@@ -92,7 +92,7 @@ void main() {
     expect(find.text('Fresh'), findsWidgets);
   });
 
-  testWidgets('create dialog persists the selected profile color', (tester) async {
+  testWidgets('create dialog persists the selected profile color and icon', (tester) async {
     await services.database.buildsDao.save(sampleBuild());
     await pumpProfiles(tester);
 
@@ -104,6 +104,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('1.1.3').last);
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Science'));
+    await tester.pump();
     await tester.tap(find.byTooltip('Purple'));
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Create'));
@@ -117,6 +119,8 @@ void main() {
     );
     final purple = profilePalettes.firstWhere((entry) => entry.id == 'purple');
     expect(created!.iconColor, purple.seed);
+    expect(created.icon, 'science');
+    expect(find.byIcon(Icons.science), findsOneWidget);
   });
 
   testWidgets('create dialog persists environment variables', (tester) async {
@@ -222,7 +226,7 @@ void main() {
       expect(card.color, isNull);
     });
 
-    testWidgets('edit dialog changes the profile color', (tester) async {
+    testWidgets('edit dialog changes the profile color and icon', (tester) async {
       await pumpProfiles(tester);
       await tester.tap(find.text('Dev'));
       for (var frame = 0; frame < 12; frame++) {
@@ -231,6 +235,8 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.edit_outlined));
       await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Chip'));
+      await tester.pump();
       await tester.tap(find.byTooltip('Teal'));
       await tester.pump();
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
@@ -242,6 +248,7 @@ void main() {
       final saved = await tester.runAsync(() => services.profilesRepository.getByName('Dev'));
       final teal = profilePalettes.firstWhere((entry) => entry.id == 'teal');
       expect(saved!.iconColor, teal.seed);
+      expect(saved.icon, 'chip');
     });
 
     testWidgets('edit dialog persists environment variables', (tester) async {

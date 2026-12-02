@@ -15,6 +15,7 @@ import 'package:freecad_launcher/state/app_services.dart';
 import 'package:freecad_launcher/state/shell_controller.dart';
 import 'package:freecad_launcher/ui/profiles/profile_actions.dart';
 import 'package:freecad_launcher/ui/profiles/profile_dialogs.dart';
+import 'package:freecad_launcher/ui/profiles/profile_icon_data.dart';
 import 'package:freecad_launcher/ui/theme/profile_palette_theme.dart';
 import 'package:freecad_launcher/ui/updates/updates_summary_sheet.dart';
 import 'package:freecad_launcher/ui/widgets/compact_badge.dart';
@@ -369,7 +370,7 @@ class _RecentProfileCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.workspaces, size: 18, color: scheme.primary),
+                      Icon(profileIconOf(profile.icon), size: 18, color: scheme.primary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(

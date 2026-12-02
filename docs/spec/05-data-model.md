@@ -5,16 +5,17 @@
 - **DB is an index, not the source of truth.** Installed builds, profiles, and addons exist on
   disk; the drift DB indexes them. On startup a reconciler marks entries whose files vanished
   as `missing`/`broken` instead of assuming the DB is right.
-- **Fresh start.** No migration from the prototype schema. `schemaVersion = 8`: v1 plus the
+- **Fresh start.** No migration from the prototype schema. `schemaVersion = 9`: v1 plus the
   nullable `builds.pythonPath` (D-020), `macros.license`/`macros.sizeBytes` (D-049, v3),
   `installed_addons.pinnedAt` (D-056, v4), `builds.label` (D-069, v5), the
   `installed_addons.source`/`sourcePath` provenance columns (D-085, v6),
   `profiles.sortOrder` (D-124, v7; backfilled with the previous name order) and
-  `profiles.envVars` (D-132, v8), all added through `onUpgrade` `addColumn`s.
+  `profiles.envVars` (D-132, v8) and `profiles.icon` (D-133, v9), all added through
+  `onUpgrade` `addColumn`s.
 - All timestamps stored as ISO-8601 strings (`store_date_time_values_as_text: true` in
   `build.yaml`, matching `driftRuntimeOptions.defaultSerializer` in `main.dart`).
 
-## 2. Drift schema (v8)
+## 2. Drift schema (v9)
 
 ### `builds`
 
@@ -57,6 +58,7 @@ removed on failure (D-028).
 | `buildId` | text | FK → `builds.id` |
 | `pythonVersion` | text | copied from the build at creation; the build must be installed with a detected Python (D-027); drives pip target dir |
 | `iconColor` | int? | profile palette seed (ARGB) for the card identity (D-125); `null` legacy rows fall back to the default palette color and are backfilled once at startup |
+| `icon` | text? | curated profile icon id (`domain/profiles/profile_icons.dart`, D-133); `null` legacy rows and unknown ids fall back to `workspaces` |
 | `createdAt`, `updatedAt`, `lastUsedAt` | text | |
 
 ### `installed_addons`

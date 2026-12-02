@@ -54,7 +54,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.inMemory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -85,6 +85,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 8) {
         await m.addColumn(profiles, profiles.envVars);
+      }
+      if (from < 9) {
+        await m.addColumn(profiles, profiles.icon);
       }
     },
     beforeOpen: (details) async {

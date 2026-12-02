@@ -851,6 +851,28 @@ Patch/minor dependency refresh on Flutter 3.47.7 (35 packages, no constraint cha
 - Not yet verified: commit, CI on Ubuntu + Windows (covers the Windows build and the generated
   files/notices drift checks), the portable-zip/AppImage smoke and the real-install + live pass.
 
+### R-56 (2026-12-02, `devel`)
+
+Profile icons (D-133). Evidence:
+
+- `profile_icons_test`: ids are unique and include the default; `profileIconId` keeps known ids
+  and maps `null`/unknown to `workspaces`; every id has a glyph and `profileIconOf` falls back to
+  the default glyph for `null`/unknown values.
+- Repository: create defaults to `workspaces`, an explicit id is kept, an unknown id normalizes to
+  the default, `setIcon` persists (and errors on an unknown profile), duplicate copies the source
+  icon (asserted with a non-default icon).
+- Dialog: creating a profile with the **Science** icon and **Purple** color persists both
+  (`icon == 'science'`, palette seed) and the grid card renders `Icons.science`; editing changes
+  both (Chip + Teal) and persists them.
+- Manifest: export carries `profile.icon` (default id for an unset profile); import applies a
+  known id, and `null`/unknown ids import as the default without failing.
+- Migration: a copy of the real dev DB (v8, 33 profiles) opened through `AppDatabase` reports
+  `PRAGMA user_version = 9`, all 33 rows kept, `icon IS NULL` for all of them and all 33 colors
+  preserved.
+- `flutter analyze` clean; full suite **844 green (13 skipped)**.
+- Not run live: the GUI click-through of the icon row (the dialog path is covered by the widget
+  tests); owner check optional.
+
 ## 5. When something fails
 
 1. Capture the job log tail and app logs from `logs/`.

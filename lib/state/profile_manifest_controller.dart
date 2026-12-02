@@ -13,6 +13,7 @@ import 'package:freecad_launcher/domain/addons/addon_dependencies.dart';
 import 'package:freecad_launcher/domain/addons/addon_source.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
 import 'package:freecad_launcher/domain/profiles/profile_env.dart';
+import 'package:freecad_launcher/domain/profiles/profile_icons.dart';
 import 'package:freecad_launcher/domain/profiles/profile_manifest.dart';
 import 'package:freecad_launcher/domain/profiles/profile_paths.dart';
 import 'package:freecad_launcher/domain/profiles/profile_rules.dart';
@@ -128,6 +129,7 @@ class ProfileManifestController {
           channel: build?.channel.name,
           python: profile.pythonVersion,
           color: profile.iconColor,
+          icon: profile.icon,
           environment: decodeProfileEnvironment(profile.envVars),
         ),
         addons: [
@@ -220,6 +222,7 @@ class ProfileManifestController {
       name: name,
       buildId: buildId,
       iconColor: preview.manifest.profile.color,
+      icon: profileIconId(preview.manifest.profile.icon),
       environment: environment,
     );
     if (created.isErr) {

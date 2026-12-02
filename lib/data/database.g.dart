@@ -1179,6 +1179,15 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1222,6 +1231,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     buildId,
     pythonVersion,
     iconColor,
+    icon,
     createdAt,
     updatedAt,
     lastUsedAt,
@@ -1297,6 +1307,12 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         iconColor.isAcceptableOrUnknown(data['icon_color']!, _iconColorMeta),
       );
     }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1363,6 +1379,10 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         DriftSqlType.int,
         data['${effectivePrefix}icon_color'],
       ),
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1395,6 +1415,9 @@ class Profile extends DataClass implements Insertable<Profile> {
   final String buildId;
   final String pythonVersion;
   final int? iconColor;
+
+  /// Curated profile icon id (see `domain/profiles/profile_icons.dart`).
+  final String? icon;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? lastUsedAt;
@@ -1407,6 +1430,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     required this.buildId,
     required this.pythonVersion,
     this.iconColor,
+    this.icon,
     required this.createdAt,
     required this.updatedAt,
     this.lastUsedAt,
@@ -1427,6 +1451,9 @@ class Profile extends DataClass implements Insertable<Profile> {
     map['python_version'] = Variable<String>(pythonVersion);
     if (!nullToAbsent || iconColor != null) {
       map['icon_color'] = Variable<int>(iconColor);
+    }
+    if (!nullToAbsent || icon != null) {
+      map['icon'] = Variable<String>(icon);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -1452,6 +1479,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       iconColor: iconColor == null && nullToAbsent
           ? const Value.absent()
           : Value(iconColor),
+      icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       lastUsedAt: lastUsedAt == null && nullToAbsent
@@ -1474,6 +1502,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       buildId: serializer.fromJson<String>(json['buildId']),
       pythonVersion: serializer.fromJson<String>(json['pythonVersion']),
       iconColor: serializer.fromJson<int?>(json['iconColor']),
+      icon: serializer.fromJson<String?>(json['icon']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       lastUsedAt: serializer.fromJson<DateTime?>(json['lastUsedAt']),
@@ -1491,6 +1520,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       'buildId': serializer.toJson<String>(buildId),
       'pythonVersion': serializer.toJson<String>(pythonVersion),
       'iconColor': serializer.toJson<int?>(iconColor),
+      'icon': serializer.toJson<String?>(icon),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'lastUsedAt': serializer.toJson<DateTime?>(lastUsedAt),
@@ -1506,6 +1536,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     String? buildId,
     String? pythonVersion,
     Value<int?> iconColor = const Value.absent(),
+    Value<String?> icon = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> lastUsedAt = const Value.absent(),
@@ -1518,6 +1549,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     buildId: buildId ?? this.buildId,
     pythonVersion: pythonVersion ?? this.pythonVersion,
     iconColor: iconColor.present ? iconColor.value : this.iconColor,
+    icon: icon.present ? icon.value : this.icon,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     lastUsedAt: lastUsedAt.present ? lastUsedAt.value : this.lastUsedAt,
@@ -1536,6 +1568,7 @@ class Profile extends DataClass implements Insertable<Profile> {
           ? data.pythonVersion.value
           : this.pythonVersion,
       iconColor: data.iconColor.present ? data.iconColor.value : this.iconColor,
+      icon: data.icon.present ? data.icon.value : this.icon,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       lastUsedAt: data.lastUsedAt.present
@@ -1555,6 +1588,7 @@ class Profile extends DataClass implements Insertable<Profile> {
           ..write('buildId: $buildId, ')
           ..write('pythonVersion: $pythonVersion, ')
           ..write('iconColor: $iconColor, ')
+          ..write('icon: $icon, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('lastUsedAt: $lastUsedAt')
@@ -1572,6 +1606,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     buildId,
     pythonVersion,
     iconColor,
+    icon,
     createdAt,
     updatedAt,
     lastUsedAt,
@@ -1588,6 +1623,7 @@ class Profile extends DataClass implements Insertable<Profile> {
           other.buildId == this.buildId &&
           other.pythonVersion == this.pythonVersion &&
           other.iconColor == this.iconColor &&
+          other.icon == this.icon &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.lastUsedAt == this.lastUsedAt);
@@ -1602,6 +1638,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
   final Value<String> buildId;
   final Value<String> pythonVersion;
   final Value<int?> iconColor;
+  final Value<String?> icon;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> lastUsedAt;
@@ -1615,6 +1652,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     this.buildId = const Value.absent(),
     this.pythonVersion = const Value.absent(),
     this.iconColor = const Value.absent(),
+    this.icon = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.lastUsedAt = const Value.absent(),
@@ -1629,6 +1667,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     required String buildId,
     required String pythonVersion,
     this.iconColor = const Value.absent(),
+    this.icon = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.lastUsedAt = const Value.absent(),
@@ -1648,6 +1687,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Expression<String>? buildId,
     Expression<String>? pythonVersion,
     Expression<int>? iconColor,
+    Expression<String>? icon,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? lastUsedAt,
@@ -1662,6 +1702,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       if (buildId != null) 'build_id': buildId,
       if (pythonVersion != null) 'python_version': pythonVersion,
       if (iconColor != null) 'icon_color': iconColor,
+      if (icon != null) 'icon': icon,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (lastUsedAt != null) 'last_used_at': lastUsedAt,
@@ -1678,6 +1719,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Value<String>? buildId,
     Value<String>? pythonVersion,
     Value<int?>? iconColor,
+    Value<String?>? icon,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? lastUsedAt,
@@ -1692,6 +1734,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       buildId: buildId ?? this.buildId,
       pythonVersion: pythonVersion ?? this.pythonVersion,
       iconColor: iconColor ?? this.iconColor,
+      icon: icon ?? this.icon,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       lastUsedAt: lastUsedAt ?? this.lastUsedAt,
@@ -1726,6 +1769,9 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     if (iconColor.present) {
       map['icon_color'] = Variable<int>(iconColor.value);
     }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1752,6 +1798,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
           ..write('buildId: $buildId, ')
           ..write('pythonVersion: $pythonVersion, ')
           ..write('iconColor: $iconColor, ')
+          ..write('icon: $icon, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('lastUsedAt: $lastUsedAt, ')
@@ -5629,6 +5676,7 @@ typedef $$ProfilesTableCreateCompanionBuilder =
       required String buildId,
       required String pythonVersion,
       Value<int?> iconColor,
+      Value<String?> icon,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<DateTime?> lastUsedAt,
@@ -5644,6 +5692,7 @@ typedef $$ProfilesTableUpdateCompanionBuilder =
       Value<String> buildId,
       Value<String> pythonVersion,
       Value<int?> iconColor,
+      Value<String?> icon,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> lastUsedAt,
@@ -5770,6 +5819,11 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<int> get iconColor => $composableBuilder(
     column: $table.iconColor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5931,6 +5985,11 @@ class $$ProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -6003,6 +6062,9 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<int> get iconColor =>
       $composableBuilder(column: $table.iconColor, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -6155,6 +6217,7 @@ class $$ProfilesTableTableManager
                 Value<String> buildId = const Value.absent(),
                 Value<String> pythonVersion = const Value.absent(),
                 Value<int?> iconColor = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> lastUsedAt = const Value.absent(),
@@ -6168,6 +6231,7 @@ class $$ProfilesTableTableManager
                 buildId: buildId,
                 pythonVersion: pythonVersion,
                 iconColor: iconColor,
+                icon: icon,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 lastUsedAt: lastUsedAt,
@@ -6183,6 +6247,7 @@ class $$ProfilesTableTableManager
                 required String buildId,
                 required String pythonVersion,
                 Value<int?> iconColor = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> lastUsedAt = const Value.absent(),
@@ -6196,6 +6261,7 @@ class $$ProfilesTableTableManager
                 buildId: buildId,
                 pythonVersion: pythonVersion,
                 iconColor: iconColor,
+                icon: icon,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 lastUsedAt: lastUsedAt,

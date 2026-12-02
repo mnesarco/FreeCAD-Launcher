@@ -7,9 +7,11 @@ import 'package:freecad_launcher/core/result.dart';
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
 import 'package:freecad_launcher/domain/profiles/profile_env.dart';
+import 'package:freecad_launcher/domain/profiles/profile_icons.dart';
 import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
 import 'package:freecad_launcher/l10n/gen/app_localizations.dart';
 import 'package:freecad_launcher/state/profiles_controller.dart';
+import 'package:freecad_launcher/ui/profiles/profile_icon_data.dart';
 import 'package:freecad_launcher/ui/widgets/form_row.dart';
 
 class DuplicateProfileResult {
@@ -101,6 +103,7 @@ class _ProfileFormDialogState extends State<_ProfileFormDialog> {
   late final Map<String, String> _initialEnvironment;
   String? _buildId;
   late int _color;
+  late String _icon;
   bool _saving = false;
 
   bool get _isEdit => widget.profile != null;
@@ -118,6 +121,7 @@ class _ProfileFormDialogState extends State<_ProfileFormDialog> {
     _color =
         widget.profile?.iconColor ??
         nextProfileColor(widget.controller.profiles.value.map((profile) => profile.iconColor));
+    _icon = profileIconId(widget.profile?.icon);
   }
 
   @override
@@ -180,6 +184,7 @@ class _ProfileFormDialogState extends State<_ProfileFormDialog> {
             name: name,
             buildId: buildId,
             iconColor: _color,
+            icon: _icon,
             environment: environment,
           );
     if (!mounted) {
@@ -216,6 +221,12 @@ class _ProfileFormDialogState extends State<_ProfileFormDialog> {
       final recolored = await widget.controller.setColor(profileId: profile.id, color: _color);
       if (recolored.isErr) {
         return Err(recolored.errorOrNull!);
+      }
+    }
+    if (profileIconId(profile.icon) != _icon) {
+      final reiconed = await widget.controller.setIcon(profileId: profile.id, icon: _icon);
+      if (reiconed.isErr) {
+        return Err(reiconed.errorOrNull!);
       }
     }
     if (!mapEquals(_initialEnvironment, environment)) {
@@ -291,6 +302,14 @@ class _ProfileFormDialogState extends State<_ProfileFormDialog> {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
+                FormRow(
+                  label: l10n.profilesIcon,
+                  field: _ProfileIconPicker(
+                    value: _icon,
+                    color: _color,
+                    onChanged: _saving ? null : (value) => setState(() => _icon = value),
+                  ),
+                ),
                 FormRow(
                   label: l10n.profilesColor,
                   field: _ProfileColorPicker(
@@ -473,6 +492,76 @@ String _environmentProblemText(
     ProfileEnvironmentProblem.invalidKey => l10n.profilesEnvironmentInvalidKey,
     ProfileEnvironmentProblem.duplicateKey => l10n.profilesEnvironmentDuplicate,
     ProfileEnvironmentProblem.reservedKey => l10n.profilesEnvironmentReserved,
+  };
+}
+
+class _ProfileIconPicker extends StatelessWidget {
+  const _ProfileIconPicker({required this.value, required this.color, this.onChanged});
+
+  final String value;
+  final int color;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final accent = Color(color);
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final id in profileIconIds)
+          Tooltip(
+            message: _profileIconName(l10n, id),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onChanged == null ? null : () => onChanged!(id),
+              child: Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: value == id
+                        ? theme.colorScheme.onSurface
+                        : theme.colorScheme.outlineVariant,
+                    width: value == id ? 2.5 : 1,
+                  ),
+                ),
+                child: Icon(
+                  profileIconOf(id),
+                  size: 18,
+                  color: value == id ? accent : theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+String _profileIconName(AppLocalizations l10n, String id) {
+  return switch (id) {
+    'workspaces' => l10n.profilesIconWorkspaces,
+    'engineering' => l10n.profilesIconEngineering,
+    'architecture' => l10n.profilesIconArchitecture,
+    'science' => l10n.profilesIconScience,
+    'biotech' => l10n.profilesIconBiotech,
+    'manufacturing' => l10n.profilesIconManufacturing,
+    'design' => l10n.profilesIconDesign,
+    'view3d' => l10n.profilesIconView3d,
+    'construction' => l10n.profilesIconConstruction,
+    'tools' => l10n.profilesIconTools,
+    'electrical' => l10n.profilesIconElectrical,
+    'chip' => l10n.profilesIconChip,
+    'printing' => l10n.profilesIconPrinting,
+    'terminal' => l10n.profilesIconTerminal,
+    'globe' => l10n.profilesIconGlobe,
+    'rocket' => l10n.profilesIconRocket,
+    _ => id,
   };
 }
 

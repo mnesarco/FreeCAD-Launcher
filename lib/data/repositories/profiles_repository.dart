@@ -11,6 +11,7 @@ import 'package:freecad_launcher/core/result.dart';
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
 import 'package:freecad_launcher/domain/profiles/profile_env.dart';
+import 'package:freecad_launcher/domain/profiles/profile_icons.dart';
 import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
 import 'package:freecad_launcher/domain/profiles/profile_paths.dart';
 import 'package:freecad_launcher/domain/profiles/profile_rules.dart';
@@ -66,6 +67,16 @@ class ProfilesRepository {
     return Ok(updated);
   }
 
+  Future<Result<Profile>> setIcon({required String profileId, required String icon}) async {
+    final profile = await _database.profilesDao.getById(profileId);
+    if (profile == null) {
+      return const Err(AppError(message: 'Profile not found'));
+    }
+    final updated = profile.copyWith(icon: Value(icon), updatedAt: _clock());
+    await _database.profilesDao.save(updated);
+    return Ok(updated);
+  }
+
   Future<Result<Profile>> setEnvironment({
     required String profileId,
     required Map<String, String> environment,
@@ -92,6 +103,7 @@ class ProfilesRepository {
     required String buildId,
     String? description,
     int? iconColor,
+    String? icon,
     Map<String, String> environment = const {},
   }) async {
     final normalized = normalizeProfileName(name);
@@ -132,6 +144,7 @@ class ProfilesRepository {
       buildId: build.id,
       pythonVersion: build.pythonVersion!,
       iconColor: iconColor ?? nextProfileColor(existingColors),
+      icon: profileIconId(icon),
       createdAt: now,
       updatedAt: now,
     );
@@ -191,6 +204,7 @@ class ProfilesRepository {
       buildId: source.buildId,
       pythonVersion: source.pythonVersion,
       iconColor: source.iconColor,
+      icon: source.icon,
       createdAt: now,
       updatedAt: now,
     );

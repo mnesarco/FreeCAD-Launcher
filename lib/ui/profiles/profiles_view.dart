@@ -16,6 +16,7 @@ import 'package:freecad_launcher/state/app_services.dart';
 import 'package:freecad_launcher/ui/profiles/profile_actions.dart';
 import 'package:freecad_launcher/ui/profiles/profile_detail_view.dart';
 import 'package:freecad_launcher/ui/profiles/profile_dialogs.dart';
+import 'package:freecad_launcher/ui/profiles/profile_icon_data.dart';
 import 'package:freecad_launcher/ui/profiles/profile_manifest_dialogs.dart';
 import 'package:freecad_launcher/ui/shell/section_shortcuts.dart';
 import 'package:freecad_launcher/ui/theme/profile_palette_theme.dart';
@@ -345,7 +346,7 @@ class _ProfileCard extends SignalWidget {
               children: [
                 Row(
                   children: [
-                    Icon(Icons.workspaces, size: 34, color: scheme.primary),
+                    Icon(profileIconOf(profile.icon), size: 34, color: scheme.primary),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(

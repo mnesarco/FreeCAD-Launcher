@@ -157,12 +157,15 @@ news feed with a short excerpt of each post (URL configurable in Settings).
   and used everywhere profiles are listed (including the CLI `list`). Reordering is disabled
   while the search box has text; clear it first.
 
-### Profile colors
+### Profile colors and icons
 
 - Every profile gets a color that accents its card name, icon and Launch button (and the detail
   page title), so a large grid is easy to scan. New profiles receive the first unused palette
   color automatically; use the **Color** swatch row in the create/edit dialog to change it. The
   color is included in exported manifests and comes back on import.
+- The **Icon** row above the colors picks the glyph shown on the card, the detail page header and
+  the Home recent cards: 16 curated icons (Workspaces is the default) tinted with the profile
+  color. The icon is copied when you duplicate a profile and is included in exported manifests.
 
 ### Profile environment variables
 
