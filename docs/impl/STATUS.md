@@ -4,7 +4,12 @@
 > `TASKS.md` and `DECISIONS.md`.
 
 - **Updated**: 2026-12-02
-- **Current work**: **`v0.4.17` published (pre-release)** carrying **R-54/D-131**: FreeCAD
+- **Current work**: **`v0.4.18` published (pre-release)** carrying **R-55/D-132**: per-profile
+  environment variables edited in the profile create/edit dialog (schema v8 `profiles.envVars`,
+  applied last in `LaunchPlanBuilder`, reserved launcher keys rejected, launch-only, manifest
+  round-trip); committed `9d213d9`, bump `b1cd4fe`, manual `release.yml` run
+  [46958067121](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/46958067121) green on
+  appimage/windows/publish, assets re-verified. Earlier: **`v0.4.17` published (pre-release)** carrying **R-54/D-131**: FreeCAD
   `weekly-2026.10.28` launched from the released launcher AppImage failed to import `pyexpat`
   (`undefined symbol: XML_SetAllocTrackerActivationThreshold`, GitHub issue #9 — MCP+ addon and
   `AddonManager` init), because the launcher AppImage (ubuntu-22.04 build) force-bundles `libexpat`
@@ -153,7 +158,11 @@
   `%APPDATA%\org.freecad.ext.launcher`; its rename migration superseded by D-117) — M8-07; D-115
   (the asset-name `pyXY` hint is version metadata only, never an interpreter path; legacy stored
   FreeCAD paths are ignored and FreeCAD is only ever called with `-c`) — R-32.
-- **Next action**: **`v0.4.15` is published** (pre-release, run 40575577541) carrying the digest
+- **Next action**: **`v0.4.18` is published** (pre-release, run 46958067121) carrying R-55/D-132;
+  owner retest: open a profile's **Edit** dialog, add a variable (e.g. `MY_PLUGIN_HOME`), confirm
+  the name field is readable, save, check **Show launch command** lists it, and launch the
+  profile; confirm a launcher-managed key is rejected. Then the previous list:
+  **`v0.4.15` is published** (pre-release, run 40575577541) carrying the digest
   verification (R-52/D-129); owner retest suggestions: install a build from **RC** (`26.3rc2`) or
   **Weekly** (2026-10-21 or newer) and confirm the install now verifies (`verified`, hash stored)
   instead of installing unverified. Then the previous list:
@@ -199,7 +208,13 @@
   - M8-04 needs a macOS machine. The Windows TLS-inspection VM is no longer a blocker.
   - The B-16 Phase 3 Windows-machine smoke is **on hold** (no Windows machine available as of
     2026-10-02); B-16 is otherwise complete. The same applies to the R-31 no-redist live check.
-- **Current state**: **`v0.4.15` is published** as a pre-release (manual `create_release=true`,
+- **Current state**: **`v0.4.18` is published** as a pre-release (manual `create_release=true`,
+  tag `v0.4.18` on `b1cd4fe`, `prerelease=true`, run 46958067121; appimage/windows/publish all
+  green) with `FreeCADLauncher-0.4.18-windows-x86_64.zip` + `.sha256` and
+  `FreeCADLauncher-0.4.18-x86_64.AppImage` + `.sha256` + `.zsync`; both sidecars verified after
+  download (`sha256sum -c` OK), AppImage `--version` = 0.4.18 (exit 0), zip carries `7zr.exe`,
+  license/notices, `sqlite3.dll`/`dartjni.dll` and the app-local MSVC runtime; release notes
+  replaced with a plain-English summary. Earlier: **`v0.4.15` is published** as a pre-release (manual `create_release=true`,
   tag `v0.4.15` on `362b1b9`, `prerelease=true`, run 40575577541; appimage/windows/publish all
   green) with `FreeCADLauncher-0.4.15-windows-x86_64.zip` + `.sha256` and
   `FreeCADLauncher-0.4.15-x86_64.AppImage` + `.sha256` + `.zsync`; both sidecars verified after
@@ -980,6 +995,7 @@
 | 2026-12-02 | R-55-plan | **R-55 planned** (owner request: configure environment variables in edit profile): scope confirmed with the owner (shared create/edit dialog, launcher-managed keys blocked, manifest round-trip, launch-only) and recorded as **D-132**; plan at [PLAN-R55-profile-env-vars.md](PLAN-R55-profile-env-vars.md) (schema v8 `profiles.envVars` JSON, tolerant codec/validation, applied last in `LaunchPlanBuilder`, dialog key/value editor, manifest `profile.environment`). No code changed; R-55 is TODO | R-55, D-132 | `docs/impl/{PLAN-R55-profile-env-vars,DECISIONS,TASKS,STATUS}.md` |
 
 | 2026-12-02 | R-55 | **R-55/D-132: per-profile environment variables implemented** (owner request): schema v8 adds nullable `profiles.envVars` (JSON map); `domain/profiles/profile_env.dart` decodes/encodes the map, validates names (unique case-insensitively) and blocks the launcher-managed keys, then `LaunchPlanBuilder` applies the values last (Windows case-insensitive), fed by `ProfilesController._resolveLaunch` so launches and "Show launch command" share them. Repository `create(environment:)`/`setEnvironment`/`duplicate`; the create/edit dialog has key/value rows with inline errors and a scrollable body; the manifest carries `profile.environment` and import skips reserved keys with a warning. 16 new tests → **838 green (13 skipped)**, analyze clean; a copy of the real v7 DB (33 profiles) migrated to v8 intact. Not run live: GUI click-through / real launch with a user variable (owner check optional); spec 03/04/05, user guide, VERIFICATION §R-55 updated | R-55, D-132 | `lib/data/{database.dart,database.g.dart,tables/profiles.dart,daos/profiles_dao.dart,repositories/profiles_repository.dart}`, `lib/domain/profiles/{profile_env.dart,launch_plan.dart,profile_manifest.dart}`, `lib/state/{profiles_controller,profile_manifest_controller}.dart`, `lib/platform/launch.dart`, `lib/ui/profiles/profile_dialogs.dart`, `lib/l10n/**`, `test/**`, `docs/{spec/03-ux,spec/04-architecture,spec/05-data-model,user-guide}.md`, `docs/impl/{DECISIONS,TASKS,VERIFICATION,STATUS,PLAN-R55-profile-env-vars}.md` |
+| 2026-12-02 | R-55-rel | **`v0.4.18` pre-release published** (owner request): layout follow-up widened the profile form dialog 480 → 600 px and moved the env section to full width (key/value 5:6), with a width regression assertion; feature committed `9d213d9` (`feat(profiles): configure per-profile environment variables [R-55]`) and bump `b1cd4fe` (`chore(release): bump version to 0.4.18 [R-55]`) pushed to `origin/devel` (`d6a6068..b1cd4fe`). Manual `release.yml` run [46958067121](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/46958067121) (`create_release=true`, tag `v0.4.18`, `prerelease=true`, ref `devel`) green on appimage/windows/publish; the GitHub pre-release was published, assets re-downloaded and verified (`sha256sum -c` OK on both, AppImage `--version` = 0.4.18 exit 0, zip carries `7zr.exe`/notices/`sqlite3.dll`/`dartjni.dll` + app-local MSVC runtime), release notes replaced with a plain-English summary | R-55, D-132 | `docs/impl/{STATUS,TASKS}.md`, `lib/core/constants.dart`, `pubspec.yaml` |
 
 ## Standing notes for the next agent
 
