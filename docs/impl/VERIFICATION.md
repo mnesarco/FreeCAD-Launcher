@@ -817,7 +817,7 @@ Per-profile environment variables (D-132). Evidence:
   env path is covered by `launch_plan_test` and `profiles_controller_test`); owner check
   optional.
 
-### B-16c (2026-12-02, `devel`, uncommitted)
+### B-16c (2026-12-02, `devel`, committed `1fcfb36`)
 
 Patch/minor dependency refresh on Flutter 3.47.7 (35 packages, no constraint changes). Evidence:
 
