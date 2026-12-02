@@ -205,7 +205,7 @@ delete old" so a failure never removes a working build.
 - **Platform smoke** (not required on every PR): extraction and process spawning behind
   `@Tags(['platform'])`, run on CI matrix.
 - **CI (GitHub Actions)**: matrix `ubuntu-latest`, `windows-latest`, `macos-latest` →
-  `flutter analyze`, `flutter test`, `dart run build_runner build --delete-conflicting-outputs`
+  `flutter analyze`, `flutter test`, `dart run build_runner build`
   (fail if generated files are stale), then `flutter build` per OS.
 - No integration tests requiring network in CI; HTTP is injected and faked at the client boundary.
 

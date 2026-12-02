@@ -45,7 +45,7 @@ Chat context is disposable; `docs/impl/` is the durable memory. Every session mu
 
 ```sh
 flutter pub get                                            # install deps
-dart run build_runner build --delete-conflicting-outputs   # drift codegen
+dart run build_runner build   # drift codegen
 flutter analyze                                            # lint (flutter_lints)
 flutter test                                               # tests
 flutter run -d linux                                       # run on Linux

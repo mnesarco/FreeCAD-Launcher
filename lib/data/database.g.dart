@@ -5582,14 +5582,19 @@ class $$BuildsTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (profilesRefs)
-                    await $_getPrefetchedData<Build, $BuildsTable, Profile>(
+                    await $_getPrefetchedDataByColumns<
+                      Build,
+                      $BuildsTable,
+                      Profile,
+                      $ProfilesTable
+                    >(
                       currentTable: table,
                       referencedTable: $$BuildsTableReferences
                           ._profilesRefsTable(db),
                       managerFromTypedResult: (p0) =>
                           $$BuildsTableReferences(db, table, p0).profilesRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.buildId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'build_id',
                       typedResults: items,
                     ),
                 ];
@@ -6253,10 +6258,11 @@ class $$ProfilesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (installedAddonsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Profile,
                           $ProfilesTable,
-                          InstalledAddon
+                          InstalledAddon,
+                          $InstalledAddonsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -6267,17 +6273,16 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).installedAddonsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                       if (pythonPackagesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Profile,
                           $ProfilesTable,
-                          PythonPackage
+                          PythonPackage,
+                          $PythonPackagesTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -6288,17 +6293,16 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).pythonPackagesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                       if (macrosRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Profile,
                           $ProfilesTable,
-                          Macro
+                          Macro,
+                          $MacrosTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProfilesTableReferences
@@ -6309,10 +6313,8 @@ class $$ProfilesTableTableManager
                                 table,
                                 p0,
                               ).macrosRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.profileId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
                     ];
@@ -7476,10 +7478,11 @@ class $$BundlesTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (bundleItemsRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       Bundle,
                       $BundlesTable,
-                      BundleItem
+                      BundleItem,
+                      $BundleItemsTable
                     >(
                       currentTable: table,
                       referencedTable: $$BundlesTableReferences
@@ -7489,8 +7492,8 @@ class $$BundlesTableTableManager
                         table,
                         p0,
                       ).bundleItemsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.bundleId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'bundle_id',
                       typedResults: items,
                     ),
                 ];

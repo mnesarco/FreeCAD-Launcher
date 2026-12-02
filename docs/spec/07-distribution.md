@@ -50,7 +50,7 @@ GitHub Actions matrix (`ubuntu-latest`, `windows-latest`, `macos-latest`):
 
 ```
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 git diff --exit-code            # generated files must be committed
 flutter analyze
 flutter test

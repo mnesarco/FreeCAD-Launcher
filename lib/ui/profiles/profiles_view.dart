@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_reorderable_grid_view/entities/reorderable_animation_config.dart';
 import 'package:flutter_reorderable_grid_view/widgets/widgets.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
@@ -101,6 +102,11 @@ class ProfilesViewState extends State<ProfilesView> implements SectionShortcuts 
       body = Center(child: Text(l10n.profilesNoMatches));
     } else {
       body = ReorderableBuilder.builder(
+        // The grid is filtered on every keystroke: a fading-out card would be
+        // drawn on top of the card re-inserted at the same slot.
+        animationConfig: const ReorderableAnimationConfig(
+          remove: ReorderableItemTransition(duration: Duration.zero),
+        ),
         itemCount: visibleProfiles.length,
         scrollController: _gridScrollController,
         enableDraggable: normalizedQuery.isEmpty,

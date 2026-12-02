@@ -652,7 +652,7 @@ void main() {
     testWidgets('keeps the query when visiting a profile detail', (tester) async {
       await pumpProfiles(tester);
       await tester.enterText(find.byType(TextField), 'prod');
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('Prod'));
       for (var frame = 0; frame < 12; frame++) {

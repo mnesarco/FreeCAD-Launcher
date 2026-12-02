@@ -19,6 +19,7 @@
 - Blocked and documented as not resolvable: `xml` 7.1.0 (capped `<=7.0.1` by
   `vector_graphics_compiler`, also in 1.3.1), the `build` 5.x ecosystem (`build_runner` 2.17.1),
   and the Flutter SDK-pinned transitives (`cross_file`, `material_color_utilities`, `test_api`).
+  (Later: the `build` 5.x group became resolvable and landed in **B-16c**, 2026-12-02.)
 - Verification: build_runner diff, regenerated `THIRD_PARTY_NOTICES.md`, analyze/tests, CI on
   Ubuntu + Windows (3.47.7), no-publish release smoke, live app pass.
 

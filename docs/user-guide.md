@@ -75,7 +75,7 @@ the license/notices). Run `freecad_launcher.exe`.
 
 ```sh
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 flutter run -d linux    # or -d windows
 ```
 

@@ -92,7 +92,7 @@ Local test builds:
 
 ```sh
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 ALLOW_PLACEHOLDER_UPDATE_INFO=1 packaging/appimage/build_appimage.sh    # Linux AppImage
 ```
 
@@ -176,7 +176,7 @@ maintained by Frank D. Martínez (aka mnesarco).
 
 ```sh
 flutter pub get                                            # install deps
-dart run build_runner build --delete-conflicting-outputs   # drift codegen
+dart run build_runner build   # drift codegen
 flutter analyze                                            # lint
 flutter test                                               # tests
 flutter run -d linux                                       # run

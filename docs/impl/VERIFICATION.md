@@ -7,7 +7,7 @@ milestone exit section before declaring a milestone complete.
 
 ```sh
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs   # after schema/model changes
+dart run build_runner build   # after schema/model changes
 flutter analyze
 flutter test
 flutter run -d linux          # or -d windows / -d macos
@@ -16,7 +16,7 @@ flutter run -d linux          # or -d windows / -d macos
 Codegen freshness (CI and locally before commit):
 
 ```sh
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 git diff --exit-code -- 'lib/**/*.g.dart'
 ```
 
@@ -816,6 +816,40 @@ Per-profile environment variables (D-132). Evidence:
 - Not run live: the GUI click-through and a real FreeCAD launch with a user variable (the launch
   env path is covered by `launch_plan_test` and `profiles_controller_test`); owner check
   optional.
+
+### B-16c (2026-12-02, `devel`, uncommitted)
+
+Patch/minor dependency refresh on Flutter 3.47.7 (35 packages, no constraint changes). Evidence:
+
+- `flutter pub upgrade` changed 35 lock entries, `pubspec.yaml` untouched: `archive` 4.5.2→4.7.1,
+  `build` 4.0.11→5.0.0, `build_config` 1.3.3→1.4.0, `build_runner` 2.16.2→2.17.1,
+  `built_collection` 5.1.2→6.0.0, `drift` 2.35.2→2.35.4, `drift_dev` 2.35.1→2.35.3,
+  `flutter_reorderable_grid_view` 5.7.0→5.10.0, `flutter_svg` 2.3.0→2.5.1 (with
+  `vector_graphics` 1.2.3→1.3.2 and `vector_graphics_compiler` 1.3.1→1.3.8), `jni` 1.1.0→1.2.1,
+  `jni_flutter` 1.0.4+1→1.1.0, `sqlite3` 3.7.1→3.9.2, `sqlparser`, `analyzer` 14.5.0→14.7.0,
+  `_fe_analyzer_shared` 109→111 plus the matching transitives. Still unresolvable (unchanged):
+  `cross_file`, `material_color_utilities`, `test_api` (SDK-pinned), `petitparser` 7.2.0,
+  `xml` 7.1.0 (`vector_graphics_compiler` cap).
+- Regression found and fixed, not pinned: `flutter_reorderable_grid_view` 5.8 added a 200 ms
+  fade-out for removed children. The profiles grid re-filters on every keystroke, so clearing the
+  search re-inserted a card while its fading ghost still sat in the same slot — measured **two
+  `Dev` cards at the same offset (68,146) for 250 ms** (doubled text in the UI) and one test
+  tapping a card that was still moving into the freed slot. Fix: `remove:
+  ReorderableItemTransition(duration: Duration.zero)` on `ReorderableBuilder.builder` (the
+  package documents `Duration.zero` as “removed children disappear immediately”) and
+  `pumpAndSettle()` before that tap. Ghost count is 1 from the first frame after the fix.
+- Codegen: `dart run build_runner build` (2.17 rejects the removed
+  `--delete-conflicting-outputs`, which is now dropped from the docs and `ci.yml`) rewrote
+  `lib/data/database.g.dart` only — generated prefetch calls become
+  `$_getPrefetchedDataByColumns` for the `profile`→`build` join; no schema/migration change.
+  `flutter gen-l10n` produced no diff.
+- `THIRD_PARTY_NOTICES.md` regenerated (86 packages, 32 license texts): version table changes plus
+  the new `cli_util` 0.6.2 row, no license-kind or license-text changes.
+- `flutter analyze` clean; full suite **838 green (13 skipped)**;
+  `flutter build linux --release` green (bundle carries `libsqlite3.so`, `libdartjni.so`,
+  `libapp.so`).
+- Not yet verified: commit, CI on Ubuntu + Windows (covers the Windows build and the generated
+  files/notices drift checks), the portable-zip/AppImage smoke and the real-install + live pass.
 
 ## 5. When something fails
 
