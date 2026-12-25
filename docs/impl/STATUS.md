@@ -12,7 +12,8 @@
   [51818038467](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51818038467)
   green on ubuntu + windows: the 20 findings of the 2026-12-25
   repo audit are fixed, each behavior fix with a test that fails on the old code. analyze clean,
-  **859 tests green (13 skipped)**; no real Windows machine and no live app pass yet. Earlier: **`v0.4.19` published (pre-release)** carrying **R-56/D-133** (profile icons)
+  **859 tests green (13 skipped)**; owner click-through on 2026-12-25 without
+  issues; no real Windows machine yet. Earlier: **`v0.4.19` published (pre-release)** carrying **R-56/D-133** (profile icons)
   and **B-16c** (patch/minor dependency refresh). R-56 — profile icons (D-133): a curated set of 16
   Material glyphs picked through a new **Icon** row in the create/edit dialog, stored as a semantic
   id in the new nullable `profiles.icon` column (schema v9, `workspaces` default, unknown ids fall

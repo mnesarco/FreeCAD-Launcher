@@ -879,8 +879,15 @@ Profile icons (D-133). Evidence:
 - [x] AppImage environment scrub: pip, probe and macro-runner tests run with `APPDIR` set.
 - [x] CI run [51818038467](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51818038467) green on ubuntu + windows.
 - [ ] Windows machine: Explorer opens without an error message; a `.7z` custom import still works.
-- [ ] Live pass on the real app.
+- [x] Live pass on the real app: owner click-through on 2026-12-25, no issues.
 - `flutter analyze` clean; full suite **859 green (13 skipped)**.
+
+### R-58 (2026-12-25, `devel`, committed `84def9e`)
+
+- [x] The new shell test fails on the old `app_shell.dart` and passes on the new one.
+- [x] analyze clean, full suite **860 green (13 skipped)**.
+- [x] CI run [51823091038](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51823091038) green on ubuntu + windows.
+- [x] Owner click-through on 2026-12-25, no issues.
 
 ### B-16d (2026-12-25, `devel`, committed `cbd27d2`)
 
@@ -889,7 +896,8 @@ Profile icons (D-133). Evidence:
 - [x] Without `sqlite3_flutter_libs` the release bundle has the same native libraries, and the
   built app creates its database in an isolated `XDG_DATA_HOME`.
 - [x] CI run [51818038467](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51818038467) green on ubuntu + windows.
-- [ ] AppImage/portable-zip smoke, live pass.
+- [x] Owner click-through on 2026-12-25, no issues.
+- [ ] AppImage/portable-zip smoke.
 
 ## 5. When something fails
 
