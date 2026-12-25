@@ -278,6 +278,9 @@ class ProfilesController {
   }
 
   Future<Result<void>> delete(String profileId) async {
+    if (isRunning(profileId)) {
+      return const Err(AppError(message: 'Close FreeCAD before deleting this profile'));
+    }
     final result = await _repository.delete(profileId);
     if (result.isOk) {
       unawaited(refreshSizes());
@@ -473,6 +476,10 @@ class ProfilesController {
     String profileId,
     ConfigSnapshot snapshot,
   ) async {
+    // FreeCAD rewrites user.cfg when it exits, which would undo the restore.
+    if (isRunning(profileId)) {
+      return const Err(AppError(message: 'Close FreeCAD before restoring its configuration'));
+    }
     try {
       await _configSnapshots.restore(
         profileRoot: _paths.profilePaths(profileId).root,

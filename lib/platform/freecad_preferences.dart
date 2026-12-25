@@ -26,11 +26,14 @@ class FreeCadPreferences {
       group = _ensureGroup(group, 'BaseApp');
       group = _ensureGroup(group, 'Preferences');
       group = _ensureGroup(group, 'Macro');
-      for (final node
-          in group.childElements
-              .where((element) => element.name.local == 'FCText')
-              .where((element) => element.getAttribute('Name') == 'MacroPath')
-              .toList()) {
+      final existing = group.childElements
+          .where((element) => element.name.local == 'FCText')
+          .where((element) => element.getAttribute('Name') == 'MacroPath')
+          .toList();
+      if (existing.length == 1 && existing.single.innerText == value) {
+        return true;
+      }
+      for (final node in existing) {
         node.parent?.children.remove(node);
       }
       group.children.add(
@@ -42,7 +45,12 @@ class FreeCadPreferences {
       );
 
       file.parent.createSync(recursive: true);
-      file.writeAsStringSync(document.toXmlString(pretty: true, indent: '  '));
+      // Never pretty-print: it collapses the line breaks inside multi-line FCText values.
+      // The rename goes to the resolved path so a symlinked user.cfg stays a symlink.
+      final target = file.existsSync() ? file.resolveSymbolicLinksSync() : file.path;
+      File('$target.part')
+        ..writeAsStringSync(document.toXmlString(), flush: true)
+        ..renameSync(target);
       return true;
     } on Object {
       return false;

@@ -919,6 +919,47 @@ void main() {
     expect((await database.buildsDao.getById('build-1'))!.status, BuildStatus.broken);
   });
 
+  test('reconcile keeps a failed verification until verify clears it', () async {
+    Directory(paths.buildDir('build-1')).createSync(recursive: true);
+    final executable = File(p.join(paths.buildDir('build-1'), 'FreeCAD.AppImage'))
+      ..writeAsStringSync('corrupt');
+    await database.buildsDao.save(
+      sampleBuild(id: 'build-1', localPath: executable.path).copyWith(
+        sha256: Value(sha256OfBytes(utf8.encode('data'))),
+      ),
+    );
+    final controller = buildController();
+    Future<BuildStatus> status() async => (await database.buildsDao.getById('build-1'))!.status;
+
+    await controller.verify('build-1');
+    await controller.reconcile();
+    expect(await status(), BuildStatus.broken);
+
+    executable.writeAsStringSync('data');
+    await controller.verify('build-1');
+    expect(await status(), BuildStatus.installed);
+    controller.dispose();
+  });
+
+  test(
+    'remove keeps the entry when the files cannot be deleted',
+    skip: Platform.isLinux ? null : 'relies on Linux directory permissions',
+    () async {
+      final directory = Directory(paths.buildDir('build-1'))..createSync(recursive: true);
+      File(p.join(directory.path, 'FreeCAD.AppImage')).writeAsStringSync('data');
+      await database.buildsDao.save(sampleBuild(id: 'build-1'));
+      Process.runSync('chmod', ['500', directory.path]);
+      addTearDown(() => Process.runSync('chmod', ['700', directory.path]));
+      final controller = buildController();
+
+      final result = await controller.remove('build-1');
+
+      expect('${result.errorOrNull}', contains('Could not delete the build files'));
+      expect(await database.buildsDao.getById('build-1'), isNotNull);
+      controller.dispose();
+    },
+  );
+
   test('imports a local AppImage without hashing when no checksum is given', () async {
     final sourceFile = File(p.join(tempDirectory.path, 'MyBuild.AppImage'))
       ..writeAsStringSync('data');
@@ -1068,7 +1109,11 @@ void main() {
       (uri) async => DownloadStream(bytes: bytesStream(data), contentLength: data.length),
     );
     final installer = FakeInstaller();
-    final controller = buildController(source: source, installer: installer);
+    final controller = buildController(
+      source: source,
+      installer: installer,
+      platform: BuildPlatform.windows,
+    );
 
     final result = await controller.importCustom(
       source: 'https://example.invalid/FreeCAD.7z',
@@ -1082,6 +1127,24 @@ void main() {
     expect(result.valueOrNull!.sourceUrl, 'https://example.invalid/FreeCAD.7z');
     expect(result.valueOrNull!.verified, isTrue);
     expect(installer.requests.single.archivePath, p.join(paths.downloadsCacheDir, 'FreeCAD.7z'));
+  });
+
+  test('refuses archives outside Windows before downloading them', () async {
+    for (final platform in [BuildPlatform.linux, BuildPlatform.macos]) {
+      final source = FakeDownloadSourceWithResponses(
+        (uri) async => throw StateError('no download'),
+      );
+      final controller = buildController(source: source, platform: platform);
+
+      final result = await controller.importCustom(
+        source: 'https://example.invalid/FreeCAD.tar.gz',
+      );
+
+      expect('${result.errorOrNull}', contains('only be imported on Windows'));
+      expect(source.requests, isEmpty);
+      expect(await database.buildsDao.getAll(), isEmpty);
+      controller.dispose();
+    }
   });
 
   test('registers a custom executable without installing', () async {

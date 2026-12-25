@@ -1621,7 +1621,7 @@ abstract class AppLocalizations {
   /// No description provided for @versionsCustomEmptyMessage.
   ///
   /// In en, this message translates to:
-  /// **'Add a local archive or URL, or select a FreeCAD executable (self-compiled or installed by other means) to reference in place.'**
+  /// **'Add a local build file or URL, or select a FreeCAD executable (self-compiled or installed by other means) to reference in place.'**
   String get versionsCustomEmptyMessage;
 
   /// No description provided for @versionsCustomSource.
@@ -3277,13 +3277,13 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCacheCleanUpTitle.
   ///
   /// In en, this message translates to:
-  /// **'Clean up downloads?'**
+  /// **'Clean up downloads and logs?'**
   String get settingsCacheCleanUpTitle;
 
   /// No description provided for @settingsCacheCleanUpMessage.
   ///
   /// In en, this message translates to:
-  /// **'Downloaded archives older than {days} days will be deleted. Installed versions and profiles are not affected.'**
+  /// **'Downloaded archives and launch logs older than {days} days will be deleted. Installed versions and profiles are not affected.'**
   String settingsCacheCleanUpMessage(int days);
 
   /// No description provided for @settingsCacheCleanUpForever.
@@ -3313,7 +3313,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCacheRetention.
   ///
   /// In en, this message translates to:
-  /// **'Keep downloads for'**
+  /// **'Keep downloads and logs for'**
   String get settingsCacheRetention;
 
   /// No description provided for @settingsCacheRetentionForever.

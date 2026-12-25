@@ -71,6 +71,8 @@ void main() {
     ]);
     expect(spec.environment.containsKey('PYTHONPATH'), isFalse);
     expect(spec.environment['PIP_NO_INPUT'], '1');
+    // Only meaningful with APPDIR set, as when the launcher runs from its AppImage.
+    expect(spec.environment['APPDIR'], isNull);
     expect(File(result.logPath).readAsStringSync(), contains('Collecting numpy'));
     expect(result.outputTail, contains('warning'));
     // The bootstrap registers the interpreter's DLL directories (Windows) and
@@ -116,6 +118,13 @@ void main() {
     expect(spec.arguments[0], '-c');
     expect(spec.arguments[1], '-M');
     expect(spec.environment['PIP_CACHE_DIR'], p.join(paths.cacheDir, 'pip'));
+    // pip needs the user's pip.conf and .netrc; FreeCAD itself stays isolated.
+    if (!Platform.isWindows) {
+      expect(spec.environment['HOME'], Platform.environment['HOME']);
+      expect(spec.environment['FREECAD_USER_HOME'], isNot(Platform.environment['HOME']));
+      expect(spec.environment['TMPDIR'], spec.environment['FREECAD_USER_TEMP']);
+    }
+    expect(spec.environment['APPDIR'], isNull);
     final macro = File(spec.arguments.last).readAsStringSync();
     expect(macro, contains("'install'"));
     expect(macro, contains('pyjwt'));

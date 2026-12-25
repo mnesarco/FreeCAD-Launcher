@@ -58,7 +58,7 @@ class MacroCatalogEntry {
       return p.basename(srcFilename.replaceAll('\\', '/'));
     }
     if (filenameFromUrl.isNotEmpty) {
-      return filenameFromUrl;
+      return p.basename(filenameFromUrl.replaceAll('\\', '/'));
     }
     return '${safePathSegment(name)}.FCMacro';
   }

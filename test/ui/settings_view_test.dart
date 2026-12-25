@@ -117,7 +117,7 @@ void main() {
     final archive = File('${services.paths.downloadsCacheDir}/build.zip')
       ..createSync(recursive: true)
       ..writeAsBytesSync(List<int>.filled(1024, 0));
-    await services.cache.refresh();
+    await tester.runAsync(services.cache.refresh);
     await pumpSettings(tester);
 
     await tester.scrollUntilVisible(
@@ -140,7 +140,11 @@ void main() {
         matching: find.widgetWithText(FilledButton, 'Clear'),
       ),
     );
-    await tester.pumpAndSettle();
+    // Clearing does real file I/O, which only advances outside the fake clock.
+    for (var i = 0; i < 200 && find.text('1 KiB').evaluate().isNotEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pumpAndSettle();
+    }
 
     expect(find.text('1 KiB'), findsNothing);
     expect(archive.existsSync(), isFalse);
@@ -150,7 +154,7 @@ void main() {
     final archive = File('${services.paths.downloadsCacheDir}/build.zip')
       ..createSync(recursive: true)
       ..writeAsBytesSync(List<int>.filled(1024, 0));
-    await services.cache.refresh();
+    await tester.runAsync(services.cache.refresh);
     await pumpSettings(tester);
 
     await tester.scrollUntilVisible(
@@ -175,7 +179,7 @@ void main() {
       ..createSync(recursive: true)
       ..writeAsBytesSync(List<int>.filled(1024, 0))
       ..setLastModifiedSync(DateTime.now().subtract(const Duration(days: 60)));
-    await services.cache.refresh();
+    await tester.runAsync(services.cache.refresh);
     await pumpSettings(tester);
 
     await tester.scrollUntilVisible(
@@ -190,7 +194,7 @@ void main() {
     await tester.tap(cleanUp);
     await tester.pumpAndSettle();
 
-    expect(find.text('Clean up downloads?'), findsOneWidget);
+    expect(find.text('Clean up downloads and logs?'), findsOneWidget);
     await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
     await tester.pumpAndSettle();
 
@@ -205,7 +209,7 @@ void main() {
     final freshArchive = File('${services.paths.downloadsCacheDir}/fresh.zip')
       ..createSync(recursive: true)
       ..writeAsBytesSync(List<int>.filled(1024, 0));
-    await services.cache.refresh();
+    await tester.runAsync(services.cache.refresh);
     await pumpSettings(tester);
 
     await tester.scrollUntilVisible(

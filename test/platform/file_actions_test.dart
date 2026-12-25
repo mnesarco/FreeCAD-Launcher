@@ -85,4 +85,17 @@ void main() {
       ),
     );
   });
+
+  test('ignores the exit code of explorer.exe, which is 1 even on success', () async {
+    final windowsActions = FileActions(
+      processRunner: ProcessRunner(launcher: launcher),
+      platform: BuildPlatform.windows,
+    );
+    final future = windowsActions.openDirectory(r'C:\data');
+    await pumpEventQueue();
+    expect(launcher.specs.single.executable, 'explorer.exe');
+    launcher.handles.single.exit(1);
+
+    await future;
+  });
 }

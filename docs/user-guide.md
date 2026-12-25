@@ -115,8 +115,8 @@ news feed with a short excerpt of each post (URL configurable in Settings).
 
 ### Import custom builds (Versions → Custom)
 
-- **Local file** — pick an AppImage, archive (`.7z`, `.zip`, `.tar.gz`, `.tgz`, `.tar`) or a
-  self-compiled executable. Executables are validated (exist, executable bit) and referenced in
+- **Local file** — pick an AppImage, an archive (`.7z`, `.zip`, `.tar.gz`, `.tgz`, `.tar`; Windows
+  only, elsewhere unpack it and pick the executable) or a self-compiled executable. Executables are validated (exist, executable bit) and referenced in
   place: the launcher never copies, moves or deletes them. Local AppImages are symlinked into
   the launcher's build directory (the original stays untouched).
 - **URL** — paste a direct download URL; an optional SHA-256 checksum is verified when given
@@ -130,7 +130,8 @@ news feed with a short excerpt of each post (URL configurable in Settings).
 
 - **Relabel** (pencil) — give a build a friendly name; clear the field to restore the version.
 - **Verify** (shield) — re-check that the executable/files still exist and that AppImage hashes
-  match; the status badge updates to Missing/Broken when needed.
+  match; the status badge updates to Missing/Broken when needed. A Broken build stays Broken until
+  Verify succeeds.
 - **Remove** (trash) — catalog/URL installs delete their managed files; custom executables and
   local AppImages only lose the launcher entry (your file stays where it is). Removing a build
   used by a profile is blocked until the profile is reassigned or deleted.
@@ -320,7 +321,8 @@ launch) and lets you:
 - **Restore** a snapshot (overwrites the current config files).
 - **Delete** individual snapshots; **Open/reveal** the config directory.
 
-Addon updates additionally store backups of the replaced addon under `<profile>/backups/`.
+Addon updates additionally store backups of the replaced addon under `<profile>/backups/` (the 3
+newest per addon). Close FreeCAD before restoring a snapshot or deleting its profile.
 
 ## Profile manifest export/import
 
@@ -356,7 +358,7 @@ Manifest export/import recreates a profile on another machine without copying pa
   (`~/.local/bin` on Linux, `%LOCALAPPDATA%\FreeCADLauncher\bin` on Windows), so you can launch
   profiles from a terminal; shows PATH guidance (report-only) and removal.
 - **Cache** — per-category sizes (downloads, GitHub releases, addons, macros, news), clear a
-  category, and *Clean up now* to prune downloads older than the retention period
+  category, and *Clean up now* to prune downloads and logs older than the retention period
   (Forever/7/30/90 days, default 30). The next catalog load refetches cleared data.
 - **Diagnostics** — FUSE presence, disk/permissions, platform checks.
 - **About** — launcher version and project links.

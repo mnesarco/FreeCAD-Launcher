@@ -354,7 +354,7 @@
   "versionsRemoveMessageInPlace": "Only the launcher entry is removed. The file you imported stays where it is.",
   "versionsRemoveConfirm": "Remove",
   "versionsCustomEmptyTitle": "Custom builds",
-  "versionsCustomEmptyMessage": "Add a local archive or URL, or select a FreeCAD executable (self-compiled or installed by other means) to reference in place.",
+  "versionsCustomEmptyMessage": "Add a local build file or URL, or select a FreeCAD executable (self-compiled or installed by other means) to reference in place.",
   "versionsCustomSource": "File path or URL",
   "versionsCustomLabel": "Version label (optional)",
   "versionsCustomChecksum": "SHA-256 (optional)",
@@ -708,8 +708,8 @@
       "size": {"type": "String"}
     }
   },
-  "settingsCacheCleanUpTitle": "Clean up downloads?",
-  "settingsCacheCleanUpMessage": "Downloaded archives older than {days} days will be deleted. Installed versions and profiles are not affected.",
+  "settingsCacheCleanUpTitle": "Clean up downloads and logs?",
+  "settingsCacheCleanUpMessage": "Downloaded archives and launch logs older than {days} days will be deleted. Installed versions and profiles are not affected.",
   "@settingsCacheCleanUpMessage": {
     "placeholders": {
       "days": {"type": "int"}
@@ -719,7 +719,7 @@
   "settingsCacheClose": "Close",
   "settingsCacheRefresh": "Refresh sizes",
   "settingsCacheCleanUp": "Clean up now",
-  "settingsCacheRetention": "Keep downloads for",
+  "settingsCacheRetention": "Keep downloads and logs for",
   "settingsCacheRetentionForever": "Forever",
   "settingsCacheRetentionDays": "{days} days",
   "@settingsCacheRetentionDays": {

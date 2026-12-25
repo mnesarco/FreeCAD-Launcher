@@ -89,4 +89,45 @@ numpy/__init__.py,,
     expect(removed, 1);
     expect(Directory(p.join(targetDirectory, 'my_pkg')).existsSync(), isFalse);
   });
+
+  test('leaves packages that only share the name prefix', () async {
+    write('numpy/__init__.py');
+    write('numpy-1.26.4.dist-info/RECORD', 'numpy/__init__.py,,\n');
+    write('stl/__init__.py');
+    write('numpy_stl-3.1.1.dist-info/RECORD', 'stl/__init__.py,,\n');
+
+    final removed = await uninstaller.uninstall(
+      targetDirectory: targetDirectory,
+      packageName: 'numpy',
+    );
+
+    expect(removed, 1);
+    expect(File(p.join(targetDirectory, 'stl/__init__.py')).existsSync(), isTrue);
+  });
+
+  test('removes scripts that pip records outside the target', () async {
+    write('demo/__init__.py');
+    write('bin/demo');
+    write('demo-1.0.dist-info/RECORD', '../../bin/demo,,\ndemo/__init__.py,,\n');
+
+    final removed = await uninstaller.uninstall(
+      targetDirectory: targetDirectory,
+      packageName: 'demo',
+    );
+
+    expect(removed, 2);
+    expect(File(p.join(targetDirectory, 'bin/demo')).existsSync(), isFalse);
+  });
+
+  test('deletes nothing when a later RECORD path is unsafe', () async {
+    write('numpy/__init__.py');
+    write('numpy-1.26.4.dist-info/RECORD', 'numpy/__init__.py,,\n../../../escape.txt,,\n');
+
+    await expectLater(
+      uninstaller.uninstall(targetDirectory: targetDirectory, packageName: 'numpy'),
+      throwsA(isA<PythonUninstallException>()),
+    );
+
+    expect(File(p.join(targetDirectory, 'numpy/__init__.py')).existsSync(), isTrue);
+  });
 }

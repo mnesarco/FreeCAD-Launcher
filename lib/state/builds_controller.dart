@@ -130,6 +130,10 @@ class BuildsController {
     final builds = await _database.buildsDao.getAll();
     for (final build in builds) {
       final status = _statusFor(build);
+      // Only `verify` hashes the files, so only it may clear a failed verification.
+      if (build.status == BuildStatus.broken && status == BuildStatus.installed) {
+        continue;
+      }
       if (status != build.status) {
         await _database.buildsDao.updateStatus(build.id, status);
       }
@@ -474,15 +478,21 @@ class BuildsController {
       );
     }
 
-    await _database.buildsDao.deleteById(buildId);
     if (build.kind != BuildKind.custom) {
-      for (final path in _paths.buildDirCandidates(buildId)) {
-        final buildDirectory = Directory(path);
-        if (buildDirectory.existsSync()) {
-          buildDirectory.deleteSync(recursive: true);
+      try {
+        for (final path in _paths.buildDirCandidates(buildId)) {
+          final buildDirectory = Directory(path);
+          if (buildDirectory.existsSync()) {
+            buildDirectory.deleteSync(recursive: true);
+          }
         }
+      } on FileSystemException catch (error) {
+        return Err(
+          AppError(message: 'Could not delete the build files', detail: '$error', retryable: true),
+        );
       }
     }
+    await _database.buildsDao.deleteById(buildId);
     return const Ok(null);
   }
 
@@ -521,6 +531,13 @@ class BuildsController {
     }
 
     try {
+      // Extraction drops the executable bits and symlinks these builds need to start.
+      if (resolvedKind == BuildKind.archive && _platform != BuildPlatform.windows) {
+        throw const CustomImportException(
+          'Archives can only be imported on Windows; unpack it and select the FreeCAD '
+          'executable instead',
+        );
+      }
       var effectiveSha = sha256?.trim().toLowerCase();
       if (effectiveSha != null && effectiveSha.isEmpty) {
         effectiveSha = null;

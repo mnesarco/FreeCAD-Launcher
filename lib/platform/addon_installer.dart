@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:freecad_launcher/core/cancellation.dart';
 import 'package:freecad_launcher/platform/archive_extract.dart';
+import 'package:freecad_launcher/platform/directory_size.dart';
 import 'package:freecad_launcher/platform/downloader.dart';
 
 class AddonInstallException implements Exception {
@@ -60,6 +61,8 @@ class AddonInstaller {
     ArchiveExtractor extractor = const SafeArchiveExtractor(),
   }) : _downloader = downloader,
        _extractor = extractor;
+
+  static const String disabledMarkerName = 'ADDON_DISABLED';
 
   static const List<String> _ignoredRootEntries = ['__macosx'];
 
@@ -154,6 +157,11 @@ class AddonInstaller {
     deleteAddonEntry(backup);
     final hadDestination =
         FileSystemEntity.typeSync(destination, followLinks: false) != FileSystemEntityType.notFound;
+    // The marker lives inside the replaced folder; carry it over so the addon stays disabled.
+    final marker = File(p.join(destination, disabledMarkerName));
+    if (marker.existsSync()) {
+      marker.copySync(p.join(prepared.contentRoot, disabledMarkerName));
+    }
     if (hadDestination) {
       _renameEntry(destination, backup);
     }
@@ -169,7 +177,7 @@ class AddonInstaller {
     }
     deleteAddonEntry(backup);
     deleteAddonEntry(prepared.stagingDirectory);
-    return AddonInstallResult(directory: destination, sizeBytes: await _directorySize(destination));
+    return AddonInstallResult(directory: destination, sizeBytes: await directorySize(destination));
   }
 
   void discardPrepared(PreparedAddonInstall prepared) {
@@ -249,16 +257,6 @@ class AddonInstaller {
       }
     }
     return count;
-  }
-
-  Future<int> _directorySize(String root) async {
-    var total = 0;
-    await for (final entity in Directory(root).list(recursive: true, followLinks: false)) {
-      if (entity is File) {
-        total += await entity.length();
-      }
-    }
-    return total;
   }
 
   void _renameEntry(String from, String to) {

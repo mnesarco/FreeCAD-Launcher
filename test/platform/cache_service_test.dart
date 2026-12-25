@@ -98,7 +98,7 @@ void main() {
       modified: now.subtract(const Duration(days: 2)),
     );
 
-    final freed = await service.pruneDownloads(CacheRetention.days30);
+    final freed = await service.prune(CacheRetention.days30);
 
     expect(freed, 1024);
     expect(File('${paths.downloadsCacheDir}/old.zip').existsSync(), isFalse);
@@ -113,7 +113,7 @@ void main() {
       modified: now.subtract(const Duration(days: 400)),
     );
 
-    expect(await service.pruneDownloads(CacheRetention.forever), 0);
+    expect(await service.prune(CacheRetention.forever), 0);
     expect(File('${paths.downloadsCacheDir}/old.zip').existsSync(), isTrue);
   });
 
@@ -160,5 +160,15 @@ void main() {
     final reloaded = await catalog.load();
     expect(source.requests, hasLength(2));
     expect(reloaded.addons.single.id, 'A2plus');
+  });
+
+  test('prunes old logs with the downloads', () async {
+    final paths = AppPaths(dataRoot: root.path);
+    write('${paths.logsDir}/old.log', 512, modified: now.subtract(const Duration(days: 40)));
+    write('${paths.logsDir}/recent.log', 512, modified: now.subtract(const Duration(days: 2)));
+
+    expect(await service.prune(CacheRetention.days30), 512);
+    expect(File('${paths.logsDir}/old.log').existsSync(), isFalse);
+    expect(File('${paths.logsDir}/recent.log').existsSync(), isTrue);
   });
 }

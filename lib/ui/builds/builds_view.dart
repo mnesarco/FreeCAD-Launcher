@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Frank Martínez <mnesarco at gmail>
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'dart:async';
+import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -733,7 +734,9 @@ class _CustomTabState extends State<_CustomTab> with AutomaticKeepAliveClientMix
     final typeGroups = <XTypeGroup>[
       XTypeGroup(
         label: l10n.versionsCustomBuilds,
-        extensions: const ['AppImage', '7z', 'zip', 'dmg', 'tgz', 'tar', 'gz'],
+        extensions: Platform.isWindows
+            ? const ['7z', 'zip', 'tgz', 'tar', 'gz']
+            : const ['AppImage', 'dmg'],
       ),
       XTypeGroup(label: l10n.versionsCustomAllFiles),
     ];

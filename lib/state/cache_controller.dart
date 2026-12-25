@@ -30,7 +30,7 @@ class CacheController {
   }
 
   Future<int> prune(CacheRetention retention) async {
-    final freed = await _service.pruneDownloads(retention);
+    final freed = await _service.prune(retention);
     if (freed > 0) {
       await refresh();
     }

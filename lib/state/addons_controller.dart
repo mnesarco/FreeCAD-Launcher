@@ -328,8 +328,6 @@ class AddonsController {
     }
   }
 
-  static const String disabledMarkerName = 'ADDON_DISABLED';
-
   bool isAddonDisabled(String profileId, String addonId) {
     return disabledAddons.value[profileId]?.contains(addonId) ?? false;
   }
@@ -338,7 +336,9 @@ class AddonsController {
     final current = rows ?? installedAddons.value;
     final result = <String, Set<String>>{};
     for (final row in current) {
-      final marker = File(p.join(_modPath(row.profileId, row.addonId), disabledMarkerName));
+      final marker = File(
+        p.join(_modPath(row.profileId, row.addonId), AddonInstaller.disabledMarkerName),
+      );
       if (marker.existsSync()) {
         (result[row.profileId] ??= <String>{}).add(row.addonId);
       }
@@ -360,7 +360,7 @@ class AddonsController {
       return const Err(AppError(message: 'Addon files not found in this profile'));
     }
     try {
-      final marker = File(p.join(directory.path, disabledMarkerName));
+      final marker = File(p.join(directory.path, AddonInstaller.disabledMarkerName));
       if (disabled) {
         if (!marker.existsSync()) {
           marker.writeAsStringSync('Disabled by FreeCAD Launcher\n');
@@ -374,7 +374,7 @@ class AddonsController {
       _applyDisabledState(
         profileId,
         addonId,
-        File(p.join(directory.path, disabledMarkerName)).existsSync(),
+        File(p.join(directory.path, AddonInstaller.disabledMarkerName)).existsSync(),
       );
       return Err(AppError.from(error, retryable: true));
     }
@@ -521,9 +521,9 @@ class AddonsController {
       return null;
     }
     final stamp = _clock().toIso8601String().replaceAll(RegExp(r'[:.]'), '-');
-    final target = Directory(
-      p.join(_paths.profilePaths(profileId).backups, 'addon-${safePathSegment(addonId)}-$stamp'),
-    );
+    final backups = Directory(_paths.profilePaths(profileId).backups);
+    final prefix = 'addon-${safePathSegment(addonId)}-';
+    final target = Directory(p.join(backups.path, '$prefix$stamp'));
     await target.create(recursive: true);
     await for (final entity in source.list(recursive: true, followLinks: false)) {
       final relative = p.relative(entity.path, from: source.path);
@@ -535,7 +535,30 @@ class AddonsController {
         await Directory(destination).create(recursive: true);
       }
     }
+    _pruneAddonBackups(backups, prefix);
     return target.path;
+  }
+
+  static const int _maxAddonBackups = 3;
+  static final RegExp _backupStamp = RegExp(r'^\d{4}-\d{2}-\d{2}T[\d-]+Z?$');
+
+  void _pruneAddonBackups(Directory backups, String prefix) {
+    // Matching the stamp too keeps "Foo" from pruning the backups of "Foo-Bar".
+    final stale = backups.listSync().whereType<Directory>().where((entry) {
+      final name = p.basename(entry.path);
+      return name.startsWith(prefix) && _backupStamp.hasMatch(name.substring(prefix.length));
+    }).toList()..sort((a, b) => b.path.compareTo(a.path));
+    for (final entry in stale.skip(_maxAddonBackups)) {
+      try {
+        entry.deleteSync(recursive: true);
+      } on FileSystemException catch (error) {
+        appLogger.warn(
+          'Could not remove the old backup ${entry.path}',
+          error: error,
+          tag: 'addons',
+        );
+      }
+    }
   }
 
   Future<Result<void>> install({
@@ -605,6 +628,9 @@ class AddonsController {
     installWarnings.value = {...installWarnings.value}..remove(addonId);
     requirementsErrors.value = {...requirementsErrors.value}
       ..remove(requirementErrorKey(profileId, addonId));
+    if (!asDependency) {
+      _forgetProbedPackages(profileId);
+    }
     PreparedAddonInstall? prepared;
     try {
       context?.report(detail: 'Downloading addon');
@@ -646,6 +672,7 @@ class AddonsController {
         );
         selection ??= await _decideDependencies(plan: plan, onDependencies: onDependencies);
         if (selection == null) {
+          _installer.discardPrepared(prepared);
           return const Err(AppError(message: 'Install cancelled'));
         }
         if (selection.installRequired) {
@@ -737,6 +764,7 @@ class AddonsController {
     required String profileId,
     String? requirementsText,
   }) async {
+    _forgetProbedPackages(profileId);
     final addon = byId(addonId);
     final branch = addon == null ? null : branchOf(addon, branchRef);
     return _dependencyPlan(
@@ -1014,6 +1042,10 @@ class AddonsController {
     _paths.profilePaths(profile.id).additionalPythonPackages,
     'py${profile.pythonVersion.replaceAll('.', '')}',
   );
+
+  /// Packages can be removed (here or from FreeCAD) between two installs, so each one probes anew.
+  void _forgetProbedPackages(String profileId) =>
+      _probeCache.removeWhere((key, _) => key.endsWith(':$profileId'));
 
   Future<Set<String>> _availablePythonPackages(
     Profile profile,
@@ -1529,6 +1561,7 @@ class AddonsController {
     installWarnings.value = {...installWarnings.value}..remove(addonId);
     requirementsErrors.value = {...requirementsErrors.value}
       ..remove(requirementErrorKey(profileId, addonId));
+    _forgetProbedPackages(profileId);
     _CustomPreparedContent? prepared;
     try {
       if (replaceExisting) {

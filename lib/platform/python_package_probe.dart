@@ -180,6 +180,7 @@ sys.exit(0)
   Map<String, String> _environment(String targetDirectory) {
     final environment = Map<String, String>.from(Platform.environment);
     removeSanitizedEnvironmentKeys(environment);
+    removeAppImageEnvironmentKeys(environment);
     if (Directory(targetDirectory).existsSync()) {
       environment['PYTHONPATH'] = targetDirectory;
     }

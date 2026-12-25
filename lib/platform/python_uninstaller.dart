@@ -34,7 +34,8 @@ class PythonUninstaller {
           if (!raw.endsWith('.dist-info')) {
             return false;
           }
-          return _normalizeName(raw).startsWith('$normalized-');
+          final versionStart = raw.lastIndexOf('-', raw.length - '.dist-info'.length);
+          return versionStart > 0 && _normalizeName(raw.substring(0, versionStart)) == normalized;
         })
         .toList();
     if (distInfos.isEmpty) {
@@ -43,34 +44,45 @@ class PythonUninstaller {
       );
     }
 
-    var removed = 0;
-    final parents = <Directory>{};
+    final files = <String>{};
     for (final distInfo in distInfos) {
       final record = File(p.join(distInfo.path, 'RECORD'));
       if (!record.existsSync()) {
         continue;
       }
       for (final line in await record.readAsLines()) {
-        final relative = _firstCsvField(line);
+        var relative = _firstCsvField(line);
         if (relative.isEmpty) {
           continue;
+        }
+        // pip records `--target` scripts and data relative to the temporary `lib/python` it
+        // installs from, then moves them into the target: `../../bin/f2py` is `bin/f2py`.
+        if (relative.startsWith('../../')) {
+          relative = relative.substring('../../'.length);
         }
         final resolved = p.normalize(p.join(target.path, relative));
         if (!p.isWithin(target.path, resolved)) {
           throw PythonUninstallException('Unsafe RECORD path: $relative');
         }
-        final file = File(resolved);
-        if (file.existsSync()) {
-          await file.delete();
-          removed++;
-          parents.add(Directory(p.dirname(resolved)));
-        }
+        files.add(resolved);
+      }
+    }
+
+    var removed = 0;
+    final parents = <String>{};
+    for (final path in files) {
+      final file = File(path);
+      if (file.existsSync()) {
+        await file.delete();
+        removed++;
+        parents.add(p.dirname(path));
       }
     }
 
     final sortedParents = parents.toList()
-      ..sort((a, b) => p.split(b.path).length.compareTo(p.split(a.path).length));
-    for (final directory in sortedParents) {
+      ..sort((a, b) => p.split(b).length.compareTo(p.split(a).length));
+    for (final path in sortedParents) {
+      final directory = Directory(path);
       if (directory.existsSync() &&
           p.isWithin(target.path, directory.path) &&
           directory.listSync(followLinks: false).isEmpty) {

@@ -638,6 +638,56 @@ void main() {
     subject.dispose();
   });
 
+  test('update keeps a disabled addon disabled and only its newest backups', () async {
+    catalog.result = AddonCatalogResult(
+      addons: [addon('A2plus', name: 'A2plus', version: '0.4.68')],
+      freshness: CatalogFreshness.fresh,
+    );
+    await db.buildsDao.save(sampleBuild());
+    await db.profilesDao.save(sampleProfile());
+    final profileRoot = p.join(tempDirectory.path, 'profiles', 'profile-1');
+    final marker = File(p.join(profileRoot, 'Mod', 'A2plus', 'ADDON_DISABLED'))
+      ..createSync(recursive: true);
+    for (final name in [
+      'addon-A2plus-2026-09-01T10-00-00-000Z',
+      'addon-A2plus-2026-09-02T10-00-00-000Z',
+      'addon-A2plus-2026-09-03T10-00-00-000Z',
+      'addon-A2plus-Extra-2026-01-01T10-00-00-000Z',
+    ]) {
+      Directory(p.join(profileRoot, 'backups', name)).createSync(recursive: true);
+    }
+    await db.installedAddonsDao.save(sampleAddon(version: '0.4.60'));
+    downloadSource.streamFactory = () => Stream.fromIterable([
+      catalogZip({'A2plus-master/new.txt': 'new'}),
+    ]);
+    final subject = controller();
+    await subject.load();
+    subject.start();
+    await pumpEventQueue();
+
+    final result = await subject.update(
+      addonId: 'A2plus',
+      branchRef: 'master',
+      profileId: 'profile-1',
+    );
+
+    expect(result.isOk, isTrue);
+    expect(File(p.join(profileRoot, 'Mod', 'A2plus', 'new.txt')).existsSync(), isTrue);
+    expect(marker.existsSync(), isTrue);
+    expect(
+      Directory(
+        p.join(profileRoot, 'backups'),
+      ).listSync().map((entry) => p.basename(entry.path)),
+      unorderedEquals([
+        'addon-A2plus-2026-09-02T10-00-00-000Z',
+        'addon-A2plus-2026-09-03T10-00-00-000Z',
+        'addon-A2plus-2026-09-19T16-00-00-000Z',
+        'addon-A2plus-Extra-2026-01-01T10-00-00-000Z',
+      ]),
+    );
+    subject.dispose();
+  });
+
   test('update requires an installed addon', () async {
     catalog.result = AddonCatalogResult(
       addons: [addon('A2plus')],
@@ -1573,6 +1623,34 @@ void main() {
       subject.dispose();
     });
 
+    test('probes again for each install, so a removed package is noticed', () async {
+      catalog.result = AddonCatalogResult(
+        addons: [
+          addon('Root', dependencies: const [AddonDependency(name: 'requests')]),
+        ],
+        freshness: CatalogFreshness.fresh,
+      );
+      final available = {'requests'};
+      final subject = controller(
+        pythonResolver: FakePythonEnvResolver('/opt/freecad/bin/python'),
+        packageProbe: FakePackageProbe(available),
+      );
+      await subject.load();
+      Future<List<String>> required() async {
+        final plan = await subject.prepareDependencies(
+          addonId: 'Root',
+          branchRef: 'master',
+          profileId: 'profile-1',
+        );
+        return [for (final entry in plan.requiredPython) entry.requirement.name];
+      }
+
+      expect(await required(), isEmpty);
+      available.clear();
+      expect(await required(), ['requests']);
+      subject.dispose();
+    });
+
     test('keeps installing the addon when a dependent addon fails', () async {
       catalog.result = AddonCatalogResult(
         addons: [
@@ -1638,6 +1716,12 @@ void main() {
       expect('${result.errorOrNull}', contains('cancelled'));
       expect(
         Directory(p.join(tempDirectory.path, 'profiles', 'profile-1', 'Mod', 'Root')).existsSync(),
+        isFalse,
+      );
+      expect(
+        Directory(
+          p.join(tempDirectory.path, 'profiles', 'profile-1', 'Mod', 'Root.part'),
+        ).existsSync(),
         isFalse,
       );
       expect(await db.installedAddonsDao.getByAddon('profile-1', 'Root'), isNull);

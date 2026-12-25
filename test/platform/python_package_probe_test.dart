@@ -40,6 +40,7 @@ void main() {
     expect(spec.arguments.sublist(2), containsAll(['requests', 'pyjwt', 'math']));
     expect(spec.environment['PYTHONPATH'], isNull);
     expect(spec.environment['PYTHONNOUSERSITE'], '1');
+    expect(spec.environment['APPDIR'], isNull);
   });
 
   test('adds the profile target directory to PYTHONPATH when it exists', () async {

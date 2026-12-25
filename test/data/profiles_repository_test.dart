@@ -1,7 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Frank Martínez <mnesarco at gmail>
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/data/repositories/profiles_repository.dart';
@@ -340,15 +342,29 @@ void main() {
     File(
       p.join(sourceRoot, 'AdditionalPythonPackages', 'py311', 'numpy.py'),
     ).createSync(recursive: true);
-    File(p.join(sourceRoot, 'MyMacro.FCMacro')).writeAsStringSync('macro');
-    await db.installedAddonsDao.save(sampleAddon(profileId: source.id));
+    final sourceMacro = File(p.join(sourceRoot, 'Macros', 'MyMacro.FCMacro'))
+      ..createSync(recursive: true);
+    final sourceDigest = File(p.join(sourceRoot, 'Mod', 'A2plus', 'AM_INSTALLATION_DIGEST.txt'))
+      ..writeAsStringSync('${sourceMacro.path}\n');
+    final sourceManifest = File(p.join(sourceRoot, 'Mod', 'manifest.json'))
+      ..writeAsStringSync(jsonEncode({'extra_files': [sourceMacro.path]}));
+    final devFolder = Directory(p.join(tempDirectory.path, 'dev-addon'))..createSync();
+    if (!Platform.isWindows) {
+      Link(p.join(sourceRoot, 'Mod', 'DevAddon')).createSync(devFolder.path);
+    }
+    final pinnedAt = DateTime.utc(2026, 9, 18, 11);
+    await db.installedAddonsDao.save(
+      sampleAddon(profileId: source.id).copyWith(pinnedAt: Value(pinnedAt)),
+    );
     await db.pythonPackagesDao.save(
       samplePackage(
         profileId: source.id,
         targetDir: p.join(sourceRoot, 'AdditionalPythonPackages', 'py311'),
       ),
     );
-    await db.macrosDao.save(sampleMacro(profileId: source.id));
+    await db.macrosDao.save(
+      sampleMacro(profileId: source.id).copyWith(license: const Value('MIT')),
+    );
 
     final result = await repository.duplicate(
       profileId: source.id,
@@ -364,16 +380,34 @@ void main() {
       File(p.join(copyRoot, 'AdditionalPythonPackages', 'py311', 'numpy.py')).existsSync(),
       isTrue,
     );
-    expect(File(p.join(copyRoot, 'MyMacro.FCMacro')).existsSync(), isTrue);
+    final copiedMacro = File(p.join(copyRoot, 'Macros', 'MyMacro.FCMacro'));
+    expect(copiedMacro.existsSync(), isTrue);
+    if (!Platform.isWindows) {
+      expect(Link(p.join(copyRoot, 'Mod', 'DevAddon')).targetSync(), devFolder.path);
+    }
+    // The install records follow the copy; the source profile keeps its own.
+    expect(
+      File(p.join(copyRoot, 'Mod', 'A2plus', 'AM_INSTALLATION_DIGEST.txt')).readAsStringSync(),
+      '${copiedMacro.path}\n',
+    );
+    expect(
+      jsonDecode(File(p.join(copyRoot, 'Mod', 'manifest.json')).readAsStringSync()),
+      {'extra_files': [copiedMacro.path]},
+    );
+    expect(sourceDigest.readAsStringSync(), '${sourceMacro.path}\n');
+    expect(sourceManifest.readAsStringSync(), contains(jsonEncode(sourceMacro.path)));
 
     final addons = await db.installedAddonsDao.getByProfile(copy.id);
     expect(addons.single.addonId, 'A2plus');
+    expect(addons.single.pinnedAt!.isAtSameMomentAs(pinnedAt), isTrue);
     final packages = await db.pythonPackagesDao.getByProfile(copy.id);
     expect(
       packages.single.targetDir,
       p.join(copyRoot, 'AdditionalPythonPackages', 'py311'),
     );
-    expect((await db.macrosDao.getByProfile(copy.id)).single.fileName, 'MyMacro.FCMacro');
+    final macros = await db.macrosDao.getByProfile(copy.id);
+    expect(macros.single.fileName, 'MyMacro.FCMacro');
+    expect(macros.single.license, 'MIT');
   });
 
   test('duplicate is atomic when copying fails', () async {

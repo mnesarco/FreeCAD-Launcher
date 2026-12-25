@@ -135,6 +135,8 @@ class ProcessRunner {
 
   final ProcessLauncher _launcher;
 
+  static const Duration _killGrace = Duration(seconds: 2);
+
   Future<ProcessHandle> start(ProcessSpec spec) => _launcher.start(spec);
 
   Future<ProcessResult> run(
@@ -150,8 +152,13 @@ class ProcessRunner {
     final stdoutBuffer = StringBuffer();
     final stderrBuffer = StringBuffer();
 
-    final stdoutDone = _consume(handle.stdout, stdoutBuffer, onStdout);
-    final stderrDone = _consume(handle.stderr, stderrBuffer, onStderr);
+    final subscriptions = [
+      _consume(handle.stdout, stdoutBuffer, onStdout),
+      _consume(handle.stderr, stderrBuffer, onStderr),
+    ];
+    final drained = Future.wait([
+      for (final subscription in subscriptions) subscription.asFuture<void>(),
+    ])..ignore();
 
     var timedOut = false;
     Future<int> exitFuture = handle.exitCode;
@@ -167,11 +174,22 @@ class ProcessRunner {
     }
 
     final exitCode = await exitFuture;
-    await Future.wait([stdoutDone, stderrDone]);
 
     if (timedOut) {
+      final exited = await handle.exitCode
+          .then((_) => true)
+          .timeout(_killGrace, onTimeout: () => false);
+      if (!exited) {
+        handle.kill(ProcessSignal.sigkill);
+      }
+      // A surviving grandchild can keep the pipes open forever; stop reading them.
+      await drained.timeout(_killGrace, onTimeout: () => const []);
+      for (final subscription in subscriptions) {
+        unawaited(subscription.cancel());
+      }
       throw ProcessTimeoutException(spec.executable, timeout!);
     }
+    await drained;
 
     return ProcessResult(
       exitCode: exitCode,
@@ -180,13 +198,14 @@ class ProcessRunner {
     );
   }
 
-  Future<void> _consume(
+  StreamSubscription<String> _consume(
     Stream<List<int>> stream,
     StringBuffer buffer,
     void Function(String line)? onLine,
   ) {
     return stream
-        .transform(utf8.decoder)
+        // Windows tools write the ANSI code page when piped, so bytes may not be UTF-8.
+        .transform(const Utf8Decoder(allowMalformed: true))
         .transform(const LineSplitter())
         .listen(
           (line) {
@@ -194,7 +213,6 @@ class ProcessRunner {
             onLine?.call(line);
           },
           cancelOnError: true,
-        )
-        .asFuture<void>();
+        );
   }
 }

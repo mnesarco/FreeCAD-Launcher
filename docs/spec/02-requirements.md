@@ -21,7 +21,8 @@ Priority tags: **[v0.1]** MVP, **[v0.2]** next, **[v1.0]** before public stable 
 - FR-1.6 **[v0.1]** User-supplied builds: pick a file or paste a URL, optionally provide a
   version label and checksum; trust confirmation is required. Selecting an executable references
   it in place (never copied or deleted by the launcher), and a local AppImage is symlinked into
-  the builds directory rather than duplicated. Hashing runs only when a checksum is provided and
+  the builds directory rather than duplicated. Archives can be imported on Windows only (D-134).
+  Hashing runs only when a checksum is provided and
   progress is shown; its Python version is detected best-effort with a manual interpreter picker
   as fallback.
 - FR-1.7 **[v0.2]** Weekly/pre-release channel (dated `weekly-YYYY.MM.DD`; the rolling

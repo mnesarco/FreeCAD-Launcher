@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Frank Martínez <mnesarco at gmail>
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -15,6 +16,8 @@ import 'package:freecad_launcher/domain/profiles/profile_icons.dart';
 import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
 import 'package:freecad_launcher/domain/profiles/profile_paths.dart';
 import 'package:freecad_launcher/domain/profiles/profile_rules.dart';
+import 'package:freecad_launcher/platform/addon_installation_manifest.dart';
+import 'package:freecad_launcher/platform/addon_macros.dart';
 import 'package:freecad_launcher/platform/paths.dart';
 
 class ProfileBuildChange {
@@ -332,6 +335,7 @@ class ProfilesRepository {
         _copyConfig(copyFrom, stagingRoot);
         if (copyPayload) {
           _copyPayload(copyFrom, stagingRoot);
+          _rewriteInstallRecords(ProfilePaths(stagingRoot).mod, copyFrom, finalRoot);
         }
       }
       _deleteDirectory(finalRoot);
@@ -369,7 +373,7 @@ class ProfilesRepository {
   }
 
   void _copyPayload(String sourceRoot, String destinationRoot) {
-    for (final name in const ['Mod', 'AdditionalPythonPackages', 'Macro']) {
+    for (final name in const ['Mod', 'AdditionalPythonPackages', 'Macros']) {
       _copyDirectoryIfExists(
         p.join(sourceRoot, name),
         p.join(destinationRoot, name),
@@ -399,8 +403,41 @@ class ProfilesRepository {
       if (entity is File) {
         File(target).parent.createSync(recursive: true);
         entity.copySync(target);
+      } else if (entity is Link) {
+        Link(target).createSync(entity.targetSync(), recursive: true);
       } else if (entity is Directory) {
         Directory(target).createSync(recursive: true);
+      }
+    }
+  }
+
+  /// Addon install records list the macros an addon copied by absolute path; point them at the
+  /// new profile so removing the addon there also removes its macros.
+  void _rewriteInstallRecords(String modDirectory, String sourceRoot, String newRoot) {
+    String jsonBody(String value) {
+      final encoded = jsonEncode(value);
+      return encoded.substring(1, encoded.length - 1);
+    }
+
+    void rewrite(File file, String from, String to) {
+      if (file.existsSync()) {
+        file.writeAsStringSync(file.readAsStringSync().replaceAll(from, to));
+      }
+    }
+
+    rewrite(
+      File(p.join(modDirectory, AddonInstallationManifest.fileName)),
+      jsonBody(sourceRoot),
+      jsonBody(newRoot),
+    );
+    // Linked development addons are listed as links, so their own files are never edited.
+    for (final addon in Directory(modDirectory).listSync(followLinks: false)) {
+      if (addon is Directory) {
+        rewrite(
+          File(p.join(addon.path, AddonMacroInstaller.digestFileName)),
+          sourceRoot,
+          newRoot,
+        );
       }
     }
   }
@@ -413,50 +450,23 @@ class ProfilesRepository {
   ) async {
     for (final addon in await _database.installedAddonsDao.getByProfile(sourceId)) {
       await _database.installedAddonsDao.save(
-        InstalledAddon(
-          id: const Uuid().v4(),
-          profileId: newId,
-          addonId: addon.addonId,
-          displayName: addon.displayName,
-          gitRef: addon.gitRef,
-          version: addon.version,
-          installedAt: addon.installedAt,
-          updatedAt: addon.updatedAt,
-          catalogLastUpdate: addon.catalogLastUpdate,
-          sourceUrl: addon.sourceUrl,
-          source: addon.source,
-          sourcePath: addon.sourcePath,
-          hasRequirements: addon.hasRequirements,
-        ),
+        addon.copyWith(id: const Uuid().v4(), profileId: newId),
       );
     }
 
     for (final package in await _database.pythonPackagesDao.getByProfile(sourceId)) {
       await _database.pythonPackagesDao.save(
-        PythonPackage(
+        package.copyWith(
           id: const Uuid().v4(),
           profileId: newId,
-          name: package.name,
-          version: package.version,
           targetDir: _rewriteTargetDir(package.targetDir, sourceRoot, newRoot),
-          source: package.source,
-          installedAt: package.installedAt,
         ),
       );
     }
 
     for (final macro in await _database.macrosDao.getByProfile(sourceId)) {
       await _database.macrosDao.save(
-        Macro(
-          id: const Uuid().v4(),
-          profileId: newId,
-          name: macro.name,
-          fileName: macro.fileName,
-          source: macro.source,
-          installedAt: macro.installedAt,
-          updatedAt: macro.updatedAt,
-          catalogCommit: macro.catalogCommit,
-        ),
+        macro.copyWith(id: const Uuid().v4(), profileId: newId),
       );
     }
   }

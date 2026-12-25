@@ -58,7 +58,8 @@ class FileActions {
         includeParentEnvironment: false,
       ),
     );
-    if (!result.isSuccess) {
+    // explorer.exe exits with 1 even when it opened the window.
+    if (!result.isSuccess && command.first != 'explorer.exe') {
       throw FileActionException(
         command.first,
         result.exitCode,

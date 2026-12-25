@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Frank Martínez <mnesarco at gmail>
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -90,6 +91,33 @@ void main() {
     expect(fake.handles.single.killed, isTrue);
   });
 
+  test('a timeout does not wait for a child that keeps the pipes open', () async {
+    final handle = _StuckHandle();
+    final stopwatch = Stopwatch()..start();
+
+    await expectLater(
+      ProcessRunner(launcher: _StuckLauncher(handle)).run(
+        const ProcessSpec(executable: 'stuck'),
+        timeout: const Duration(milliseconds: 20),
+      ),
+      throwsA(isA<ProcessTimeoutException>()),
+    );
+
+    expect(handle.signals, [ProcessSignal.sigterm, ProcessSignal.sigkill]);
+    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 8)));
+  });
+
+  test('replaces bytes that are not UTF-8 instead of failing', () async {
+    final future = runner.run(const ProcessSpec(executable: 'explorer.exe'));
+    await pumpEventQueue();
+
+    fake.handles.single
+      ..emitStdoutBytes([0x63, 0x61, 0x66, 0xE9, 0x0A])
+      ..exit(0);
+
+    expect((await future).stdout, 'caf\u{FFFD}\n');
+  });
+
   test('propagates launcher failures', () async {
     fake.error = const ProcessException('missing', []);
 
@@ -149,4 +177,36 @@ void main() {
 
     expect(result.exitCode, 0);
   });
+}
+
+/// Ignores every signal and never closes its pipes.
+class _StuckHandle implements ProcessHandle {
+  final List<ProcessSignal> signals = [];
+
+  @override
+  final Stream<List<int>> stdout = StreamController<List<int>>().stream;
+
+  @override
+  final Stream<List<int>> stderr = StreamController<List<int>>().stream;
+
+  @override
+  final Future<int> exitCode = Completer<int>().future;
+
+  @override
+  Future<void> closeStdin() async {}
+
+  @override
+  bool kill([ProcessSignal signal = ProcessSignal.sigterm]) {
+    signals.add(signal);
+    return true;
+  }
+}
+
+class _StuckLauncher implements ProcessLauncher {
+  const _StuckLauncher(this.handle);
+
+  final ProcessHandle handle;
+
+  @override
+  Future<ProcessHandle> start(ProcessSpec spec) async => handle;
 }

@@ -93,4 +93,11 @@ void main() {
     expect(() => parseMacroCatalog('not json'), throwsFormatException);
     expect(() => parseMacroCatalog('[]'), throwsFormatException);
   });
+
+  test('a file name taken from the macro URL cannot leave the macro folder', () {
+    for (final name in ['../../escaped.txt', r'..\..\escaped.txt', '/etc/escaped.txt']) {
+      final entry = MacroCatalogEntry(name: 'Evil', code: '', filenameFromUrl: name);
+      expect(entry.fileName, 'escaped.txt');
+    }
+  });
 }

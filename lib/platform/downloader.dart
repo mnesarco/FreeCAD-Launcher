@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Frank Martínez <mnesarco at gmail>
 // SPDX-License-Identifier: GPL-3.0-or-later
+import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
@@ -105,14 +106,21 @@ class HttpDownloadSource implements DownloadSource {
 }
 
 class Downloader {
-  Downloader({required DownloadSource source, required String cacheDirectory})
-    : _source = source,
-      _cacheDirectory = cacheDirectory;
+  Downloader({
+    required DownloadSource source,
+    required String cacheDirectory,
+    Duration stallTimeout = const Duration(seconds: 60),
+  }) : _source = source,
+       _cacheDirectory = cacheDirectory,
+       _stallTimeout = stallTimeout;
 
   static const int _progressDeltaBytes = 256 * 1024;
 
   final DownloadSource _source;
   final String _cacheDirectory;
+
+  /// Longest wait for the response headers or the next chunk; never limits the whole transfer.
+  final Duration _stallTimeout;
 
   Future<DownloadResult> download({
     required Uri uri,
@@ -203,17 +211,10 @@ class Downloader {
         onProgress: onProgress,
       );
     }
-    final DownloadStream stream;
-    try {
-      stream = await source.open(uri);
-    } on DownloadException {
-      rethrow;
-    } on Object catch (error) {
-      throw DownloadException('Could not start the download', cause: error);
-    }
     return _copyToFile(
-      stream,
+      await _open(source, uri, _stallTimeout),
       part,
+      stallTimeout: _stallTimeout,
       isCancelled: () => cancellationToken?.isCancelled ?? false,
       onProgress: onProgress,
     );
@@ -250,12 +251,18 @@ class Downloader {
     });
 
     try {
-      final transfer = await _runTransferIsolate(uri, part.path, replyPort);
+      final transfer = await _runTransferIsolate(uri, part.path, _stallTimeout, replyPort);
       finished = true;
       if (cancelled) {
         throw const DownloadCancelledException();
       }
       return transfer;
+    } on Object {
+      // Cancelling closes the worker's connection, which surfaces there as a network error.
+      if (cancelled) {
+        throw const DownloadCancelledException();
+      }
+      rethrow;
     } finally {
       await subscription.cancel();
       messages.close();
@@ -264,8 +271,22 @@ class Downloader {
 }
 
 /// Kept separate so the spawned closure captures only sendable values.
-Future<_Transfer> _runTransferIsolate(Uri uri, String path, SendPort reply) =>
-    Isolate.run(() => _transferWorker(uri, path, reply));
+Future<_Transfer> _runTransferIsolate(
+  Uri uri,
+  String path,
+  Duration stallTimeout,
+  SendPort reply,
+) => Isolate.run(() => _transferWorker(uri, path, stallTimeout, reply));
+
+Future<DownloadStream> _open(DownloadSource source, Uri uri, Duration stallTimeout) async {
+  try {
+    return await source.open(uri).timeout(stallTimeout);
+  } on DownloadException {
+    rethrow;
+  } on Object catch (error) {
+    throw DownloadException('Could not start the download', cause: error);
+  }
+}
 
 class _Transfer {
   const _Transfer({required this.bytes, required this.total});
@@ -282,25 +303,33 @@ class _TransferProgress {
 }
 
 /// Worker isolate entry: streams [uri] into [path] and reports progress to [reply].
-Future<_Transfer> _transferWorker(Uri uri, String path, SendPort reply) async {
+Future<_Transfer> _transferWorker(
+  Uri uri,
+  String path,
+  Duration stallTimeout,
+  SendPort reply,
+) async {
   final commands = ReceivePort();
-  var cancelled = false;
-  final subscription = commands.listen((_) => cancelled = true);
-  reply.send(commands.sendPort);
   final client = http.Client();
-  try {
-    final DownloadStream stream;
-    try {
-      stream = await HttpDownloadSource(client).open(uri);
-    } on DownloadException {
-      rethrow;
-    } on Object catch (error) {
-      throw DownloadException('Could not start the download', cause: error);
+  final cancelled = Completer<Never>();
+  final subscription = commands.listen((_) {
+    if (!cancelled.isCompleted) {
+      cancelled.completeError(const DownloadCancelledException());
+      // A stalled server sends no chunk to check the flag on; closing aborts the read.
+      client.close();
     }
+  });
+  reply.send(commands.sendPort);
+  try {
+    final stream = await Future.any([
+      _open(HttpDownloadSource(client), uri, stallTimeout),
+      cancelled.future,
+    ]);
     return await _copyToFile(
       stream,
       File(path),
-      isCancelled: () => cancelled,
+      stallTimeout: stallTimeout,
+      isCancelled: () => cancelled.isCompleted,
       onProgress: (received, total) => reply.send(_TransferProgress(received, total)),
     );
   } finally {
@@ -313,6 +342,7 @@ Future<_Transfer> _transferWorker(Uri uri, String path, SendPort reply) async {
 Future<_Transfer> _copyToFile(
   DownloadStream stream,
   File part, {
+  required Duration stallTimeout,
   required bool Function() isCancelled,
   required void Function(int received, int? total) onProgress,
 }) async {
@@ -339,7 +369,13 @@ Future<_Transfer> _copyToFile(
   final sink = part.openWrite();
   var sinkClosed = false;
   try {
-    await for (final chunk in stream.bytes) {
+    final chunks = stream.bytes.timeout(
+      stallTimeout,
+      onTimeout: (sink) => sink
+        ..addError(const DownloadException('The server stopped sending data'))
+        ..close(),
+    );
+    await for (final chunk in chunks) {
       if (isCancelled()) {
         throw const DownloadCancelledException();
       }

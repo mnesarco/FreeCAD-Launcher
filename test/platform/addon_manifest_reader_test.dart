@@ -1,31 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Frank Martínez <mnesarco at gmail>
 // SPDX-License-Identifier: GPL-3.0-or-later
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freecad_launcher/platform/addon_installer.dart';
 import 'package:freecad_launcher/platform/addon_manifest_reader.dart';
 import 'package:path/path.dart' as p;
-
-List<int> _zip(Map<String, String> files) {
-  final archive = Archive();
-  files.forEach((name, content) {
-    final bytes = utf8.encode(content);
-    archive.addFile(ArchiveFile(name, bytes.length, bytes));
-  });
-  return ZipEncoder().encode(archive);
-}
-
-List<int> _tarGz(Map<String, String> files) {
-  final archive = Archive();
-  files.forEach((name, content) {
-    final bytes = utf8.encode(content);
-    archive.addFile(ArchiveFile(name, bytes.length, bytes));
-  });
-  return GZipEncoder().encode(TarEncoder().encode(archive));
-}
 
 void main() {
   late Directory tempDirectory;
@@ -101,34 +81,6 @@ void main() {
       File(p.join(directory, 'requirements.txt')).writeAsStringSync('  \n');
 
       expect(readRequirementsFromDirectory(directory), isNull);
-    });
-
-    test('reads requirements from the archive root', () {
-      final archive = p.join(tempDirectory.path, 'flat.zip');
-      File(archive).writeAsBytesSync(_zip({'requirements.txt': 'six\n'}));
-
-      expect(readRequirementsFromArchive(archive), 'six\n');
-    });
-
-    test('reads requirements from the single archive root directory', () {
-      final archive = p.join(tempDirectory.path, 'rooted.zip');
-      File(archive).writeAsBytesSync(_zip({'A2plus-main/requirements.txt': 'six\n'}));
-
-      expect(readRequirementsFromArchive(archive), 'six\n');
-    });
-
-    test('reads requirements from a tar.gz archive', () {
-      final archive = p.join(tempDirectory.path, 'rooted.tar.gz');
-      File(archive).writeAsBytesSync(_tarGz({'A2plus-main/requirements.txt': 'six\n'}));
-
-      expect(readRequirementsFromArchive(archive), 'six\n');
-    });
-
-    test('returns null when the archive has no requirements', () {
-      final archive = p.join(tempDirectory.path, 'none.zip');
-      File(archive).writeAsBytesSync(_zip({'A2plus-main/InitGui.py': 'gui'}));
-
-      expect(readRequirementsFromArchive(archive), isNull);
     });
   });
 }

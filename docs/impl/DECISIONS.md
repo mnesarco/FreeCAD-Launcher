@@ -3111,3 +3111,31 @@ Template:
 - **Refs**: `TASKS.md` R-56, D-017, D-125, spec 03 §2.3, spec 05 §2,
   `lib/domain/profiles/profile_icons.dart`, `lib/ui/profiles/profile_icon_data.dart`,
   `lib/ui/profiles/profile_dialogs.dart`, `lib/data/repositories/profiles_repository.dart`
+
+### D-134 — Audit fixes: behavior choices (R-57)
+- **Date**: 2026-12-25
+- **Status**: Accepted
+- **Context**: the 2026-12-25 repo audit listed 20 findings and the owner asked to fix all of them.
+  Most are plain bug fixes; the choices below change what the user sees or what is kept on disk.
+- **Decision**:
+  - **Archive imports are Windows-only**: importing `.7z`/`.zip`/`.tar*` as a custom build on
+    Linux/macOS is refused before downloading. Extraction drops executable bits and symlinks, so
+    the result never started; unpack it and select the executable instead. The file picker offers
+    only the formats the platform accepts.
+  - **`broken` is sticky**: the startup reconciler no longer turns `broken` into `installed`; it
+    does not hash files, so only **Verify** may clear a failed verification.
+  - **Running profiles**: deleting a profile or restoring a config snapshot is refused while its
+    FreeCAD runs (FreeCAD rewrites `user.cfg` on exit).
+  - **Retention**: the cache retention setting also covers `logs/`; each addon keeps its 3 newest
+    update backups (as spec 05 §5 already said).
+  - **Stalled downloads** fail after 60 s without data (never a limit on the whole transfer), and
+    cancelling closes the connection instead of waiting for the next chunk.
+  - **pip environment**: pip and the package probe get the D-131 scrub too. pip inside a FreeCAD
+    AppImage keeps the user's real `HOME` (for `pip.conf` and `.netrc`); FreeCAD's own data stays
+    isolated through `FREECAD_USER_HOME`.
+  - **Python probe results** are reused only within one install or consent preview.
+  - **Disabled addons stay disabled** across updates (`ADDON_DISABLED` is carried over).
+- **Consequences**: a build marked `broken` because its executable was missing needs a **Verify**
+  after the file returns. `user.cfg` text that earlier versions already joined into one line is not
+  repaired. The first cleanup after upgrading deletes logs older than the retention period.
+- **Refs**: `TASKS.md` R-57, D-089, D-117, D-126, D-130, D-131, spec 02 FR-1.6, spec 05 §1/§5

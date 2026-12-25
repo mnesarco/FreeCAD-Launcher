@@ -262,5 +262,5 @@ Notes:
 | Update addon | Back up old dir to `profile/backups/addon-...`; extract new; keep last 3 backups. |
 | Build missing on startup | `status = missing`, profiles show warning, launch disabled with "Reinstall build" action. |
 | Profile dir missing | Profile marked `missing`; options: recreate empty or delete entry. |
-| DB/disk drift | Reconciler runs on startup (cheap directory scans) and after every job. |
+| DB/disk drift | Reconciler runs on startup (cheap directory scans) and after every job. It never clears `broken`; only Verify does (D-134). |
 | Schema upgrade | drift `MigrationStrategy` with explicit steps; `schemaVersion` bumped and tested. |

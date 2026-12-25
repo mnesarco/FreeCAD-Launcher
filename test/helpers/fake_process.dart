@@ -17,6 +17,8 @@ class FakeProcessHandle implements ProcessHandle {
 
   void emitStdout(String text) => _stdoutController.add(utf8.encode(text));
 
+  void emitStdoutBytes(List<int> bytes) => _stdoutController.add(bytes);
+
   void emitStderr(String text) => _stderrController.add(utf8.encode(text));
 
   void exit(int code) {

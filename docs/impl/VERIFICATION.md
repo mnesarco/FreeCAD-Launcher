@@ -873,6 +873,14 @@ Profile icons (D-133). Evidence:
 - Not run live: the GUI click-through of the icon row (the dialog path is covered by the widget
   tests); owner check optional.
 
+### R-57 (2026-12-25, `devel`, committed, not pushed)
+
+- [x] Every new behavior test fails on the old `lib/` and passes on the new one (scratch copy).
+- [x] AppImage environment scrub: pip, probe and macro-runner tests run with `APPDIR` set.
+- [ ] Windows: Explorer opens without an error message; a `.7z` custom import still works.
+- [ ] Live pass on the real app.
+- `flutter analyze` clean; full suite **859 green (13 skipped)**.
+
 ## 5. When something fails
 
 1. Capture the job log tail and app logs from `logs/`.

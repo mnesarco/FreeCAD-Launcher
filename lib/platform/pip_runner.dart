@@ -270,7 +270,12 @@ main()
         logPath: logFile.path,
       ),
       timeout: timeout,
-      environment: _environment(extra: {'PIP_CACHE_DIR': p.join(_paths.cacheDir, 'pip')}),
+      environment: {
+        ..._pipVariables,
+        'PIP_CACHE_DIR': p.join(_paths.cacheDir, 'pip'),
+        // pip reads the user's pip.conf and .netrc; FREECAD_USER_HOME still isolates FreeCAD.
+        'HOME': ?Platform.environment['HOME'],
+      },
       macroName: 'FCL_Pip',
     );
     final logText = logFile.existsSync() ? logFile.readAsStringSync() : '';
@@ -354,14 +359,17 @@ sys.exit(0)
 ''';
   }
 
-  Map<String, String> _environment({Map<String, String> extra = const {}}) {
+  static const Map<String, String> _pipVariables = {
+    'PIP_DISABLE_PIP_VERSION_CHECK': '1',
+    'PIP_NO_INPUT': '1',
+    'PYTHONNOUSERSITE': '1',
+  };
+
+  Map<String, String> _environment() {
     final environment = Map<String, String>.from(Platform.environment);
     removeSanitizedEnvironmentKeys(environment);
-    environment['PIP_DISABLE_PIP_VERSION_CHECK'] = '1';
-    environment['PIP_NO_INPUT'] = '1';
-    environment['PYTHONNOUSERSITE'] = '1';
-    environment.addAll(extra);
-    return environment;
+    removeAppImageEnvironmentKeys(environment);
+    return environment..addAll(_pipVariables);
   }
 
   String _tail(String output) {

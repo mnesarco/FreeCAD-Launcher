@@ -7,6 +7,7 @@ import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/data/repositories/profiles_repository.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
 import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
+import 'package:freecad_launcher/platform/config_snapshots.dart';
 import 'package:freecad_launcher/platform/diagnostics.dart';
 import 'package:freecad_launcher/platform/launch.dart';
 import 'package:freecad_launcher/platform/paths.dart';
@@ -275,6 +276,31 @@ void main() {
     final content = log.readAsStringSync();
     expect(content, contains('hello'));
     expect(content, contains('warn'));
+    controller.dispose();
+  });
+
+  test('a running profile cannot be deleted or have its configuration restored', () async {
+    final profile = (await repository.create(name: 'Dev', buildId: 'build-1')).valueOrNull!;
+    final controller = buildController();
+    final launched = await controller.launch(profileId: profile.id);
+    final snapshot = ConfigSnapshot(
+      name: 'none',
+      directory: '${tempDirectory.path}/none',
+      createdAt: DateTime.utc(2026, 9, 19),
+      files: const [],
+      sizeBytes: 0,
+    );
+
+    final deleted = await controller.delete(profile.id);
+    final restored = await controller.restoreConfigSnapshot(profile.id, snapshot);
+
+    expect('${deleted.errorOrNull}', contains('Close FreeCAD'));
+    expect('${restored.errorOrNull}', contains('Close FreeCAD'));
+    expect(await repository.getById(profile.id), isNotNull);
+
+    launcher.handles.single.exit(0);
+    await launched.launch!.exitCode;
+    expect((await controller.delete(profile.id)).isOk, isTrue);
     controller.dispose();
   });
 

@@ -120,4 +120,43 @@ void main() {
     expect(ok, isFalse);
     expect(File(userCfgPath).readAsStringSync(), '<not-valid');
   });
+
+  test('keeps multi-line and spaced text values byte for byte', () {
+    const text = 'line one\n  line  two\n\nline four';
+    File(userCfgPath).writeAsStringSync('''
+<?xml version="1.0" encoding="utf-8"?>
+<FCParameters>
+  <FCParamGroup Name="Root">
+    <FCText Name="Template">$text</FCText>
+  </FCParamGroup>
+</FCParameters>
+''');
+
+    preferences.ensureMacroPath(
+      userCfgPath: userCfgPath,
+      macroPath: p.join(tempDirectory.path, 'Macros'),
+    );
+
+    final document = XmlDocument.parse(File(userCfgPath).readAsStringSync());
+    expect(
+      document.rootElement
+          .findAllElements('FCText')
+          .singleWhere((element) => element.getAttribute('Name') == 'Template')
+          .innerText,
+      text,
+    );
+    expect(File('$userCfgPath.part').existsSync(), isFalse);
+  });
+
+  test('does not rewrite a config that already has the right MacroPath', () {
+    final macroDirectory = p.join(tempDirectory.path, 'Macros');
+    preferences.ensureMacroPath(userCfgPath: userCfgPath, macroPath: macroDirectory);
+    final past = DateTime(2020);
+    File(userCfgPath).setLastModifiedSync(past);
+
+    final ok = preferences.ensureMacroPath(userCfgPath: userCfgPath, macroPath: macroDirectory);
+
+    expect(ok, isTrue);
+    expect(File(userCfgPath).lastModifiedSync(), past);
+  });
 }

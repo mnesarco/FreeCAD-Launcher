@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'package:freecad_launcher/core/format.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
 import 'package:freecad_launcher/platform/paths.dart';
 import 'package:freecad_launcher/platform/process.dart';
@@ -203,13 +204,13 @@ class DiagnosticsService {
       return DiagnosticResult(
         id: DiagnosticIds.diskSpace,
         status: DiagnosticStatus.ok,
-        detail: '${_formatBytes(availableBytes)} free',
+        detail: '${formatBytes(availableBytes)} free',
       );
     }
     return DiagnosticResult(
       id: DiagnosticIds.diskSpace,
       status: DiagnosticStatus.warning,
-      detail: '${_formatBytes(availableBytes)} free, minimum is ${_formatBytes(minimumFreeBytes)}',
+      detail: '${formatBytes(availableBytes)} free, minimum is ${formatBytes(minimumFreeBytes)}',
     );
   }
 
@@ -265,12 +266,4 @@ class DiagnosticsService {
     }
     return null;
   }
-}
-
-String _formatBytes(int bytes) {
-  const int mib = 1024 * 1024;
-  if (bytes >= mib) {
-    return '${(bytes / mib).toStringAsFixed(1)} MiB';
-  }
-  return '${(bytes / 1024).toStringAsFixed(0)} KiB';
 }

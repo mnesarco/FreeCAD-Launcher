@@ -235,9 +235,6 @@ SystemTrustBundle loadUserStoresBundle() {
   return SystemTrustBundle(pem: buffer.toString(), userCertificates: user);
 }
 
-/// Convenience wrapper returning only the PEM contents.
-String loadWindowsSystemRootsPem() => loadWindowsSystemTrustBundle().pem;
-
 String _wrapBase64(String value) {
   const width = 64;
   final buffer = StringBuffer();

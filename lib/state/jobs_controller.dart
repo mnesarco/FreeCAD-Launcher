@@ -6,6 +6,7 @@ import 'package:signals_flutter/signals_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:freecad_launcher/core/cancellation.dart';
+import 'package:freecad_launcher/core/format.dart';
 import 'package:freecad_launcher/domain/jobs/job_types.dart';
 
 class JobContext {
@@ -214,9 +215,9 @@ class JobsController {
     final parts = <String>[
       ?detail,
       if (receivedBytes != null && totalBytes != null)
-        '${_bytes(receivedBytes)} / ${_bytes(totalBytes)}',
+        '${formatBytes(receivedBytes)} / ${formatBytes(totalBytes)}',
       if (bytesPerSecond != null && bytesPerSecond > 0)
-        '${_bytes(bytesPerSecond)}/s',
+        '${formatBytes(bytesPerSecond)}/s',
     ];
     _replace(
       job.copyWith(
@@ -274,22 +275,6 @@ class JobsController {
   int _limitFor(JobKind kind) => kind == JobKind.download ? downloadLimit : installLimit;
 
   int _limitForGroup(String group) => group == 'download' ? downloadLimit : installLimit;
-
-  static String _bytes(int bytes) {
-    const kib = 1024;
-    const mib = kib * 1024;
-    const gib = mib * 1024;
-    if (bytes >= gib) {
-      return '${(bytes / gib).toStringAsFixed(2)} GiB';
-    }
-    if (bytes >= mib) {
-      return '${(bytes / mib).toStringAsFixed(1)} MiB';
-    }
-    if (bytes >= kib) {
-      return '${(bytes / kib).toStringAsFixed(0)} KiB';
-    }
-    return '$bytes B';
-  }
 
   void dispose() {
     for (final token in _tokens.values) {

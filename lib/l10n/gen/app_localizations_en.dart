@@ -840,7 +840,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get versionsCustomEmptyMessage =>
-      'Add a local archive or URL, or select a FreeCAD executable (self-compiled or installed by other means) to reference in place.';
+      'Add a local build file or URL, or select a FreeCAD executable (self-compiled or installed by other means) to reference in place.';
 
   @override
   String get versionsCustomSource => 'File path or URL';
@@ -1722,11 +1722,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsCacheCleanUpTitle => 'Clean up downloads?';
+  String get settingsCacheCleanUpTitle => 'Clean up downloads and logs?';
 
   @override
   String settingsCacheCleanUpMessage(int days) {
-    return 'Downloaded archives older than $days days will be deleted. Installed versions and profiles are not affected.';
+    return 'Downloaded archives and launch logs older than $days days will be deleted. Installed versions and profiles are not affected.';
   }
 
   @override
@@ -1743,7 +1743,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsCacheCleanUp => 'Clean up now';
 
   @override
-  String get settingsCacheRetention => 'Keep downloads for';
+  String get settingsCacheRetention => 'Keep downloads and logs for';
 
   @override
   String get settingsCacheRetentionForever => 'Forever';

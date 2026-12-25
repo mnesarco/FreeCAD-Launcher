@@ -197,6 +197,26 @@ void main() {
     expect(Directory(cacheDirectory.path).listSync(), isEmpty);
   });
 
+  test('fails when the server stops sending data', () async {
+    final stalled = StreamController<List<int>>();
+    addTearDown(stalled.close);
+    source
+      ..streamFactory = (() => stalled.stream)
+      ..contentLength = data.length;
+    stalled.add(data.sublist(0, 100));
+
+    await expectLater(
+      Downloader(
+        source: source,
+        cacheDirectory: cacheDirectory.path,
+        stallTimeout: const Duration(milliseconds: 50),
+      ).download(uri: uri, fileName: 'FreeCAD.7z'),
+      throwsA(isA<DownloadException>()),
+    );
+
+    expect(Directory(cacheDirectory.path).listSync(), isEmpty);
+  });
+
   group('HTTP transfers run in a worker isolate', () {
     late HttpServer server;
     late Uri endpoint;
@@ -267,6 +287,36 @@ void main() {
 
       expect(File(p.join(cacheDirectory.path, 'slow.bin')).existsSync(), isFalse);
       expect(File(p.join(cacheDirectory.path, 'slow.bin.part')).existsSync(), isFalse);
+    }, timeout: const Timeout(Duration(seconds: 30)));
+
+    test('cancels while the server is stalled', () async {
+      for (final sendsBody in [true, false]) {
+        final token = CancellationToken();
+        final stalledServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => stalledServer.close(force: true));
+        stalledServer.listen((request) async {
+          if (sendsBody) {
+            request.response
+              ..bufferOutput = false
+              ..contentLength = data.length * 2
+              ..add(data);
+          }
+          Timer(const Duration(milliseconds: 300), token.cancel);
+        });
+
+        await expectLater(
+          httpDownloader
+              .download(
+                uri: Uri.parse('http://127.0.0.1:${stalledServer.port}/asset'),
+                fileName: 'stalled.bin',
+                cancellationToken: token,
+              )
+              .timeout(const Duration(seconds: 10)),
+          throwsA(isA<DownloadCancelledException>()),
+          reason: 'sendsBody: $sendsBody',
+        );
+        expect(File(p.join(cacheDirectory.path, 'stalled.bin.part')).existsSync(), isFalse);
+      }
     }, timeout: const Timeout(Duration(seconds: 30)));
   });
 }
