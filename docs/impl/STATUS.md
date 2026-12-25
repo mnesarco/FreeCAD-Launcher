@@ -4,7 +4,11 @@
 > `TASKS.md` and `DECISIONS.md`.
 
 - **Updated**: 2026-12-25
-- **Current work**: **R-58 committed and pushed**: section navigation no longer rebuilds all
+- **Current work**: **`v0.4.20` published (full release, Latest)** from `c098578`, `release.yml` run
+  [51855507860](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51855507860), carrying
+  R-57, R-58 and B-16d; published assets re-verified (checksums, `--version`). Next: Windows-machine
+  check (Explorer, `.7z` import) and the flaky Windows tests (R-50).
+  **R-58 committed and pushed**: section navigation no longer rebuilds all
   six views (frame build ~177 ms → 3–11 ms in a profile build); 860 tests green (13 skipped).
   **B-16d committed (`cbd27d2`) and pushed**: patch/minor dependency refresh (25 packages)
   and `sqlite3_flutter_libs` removed; analyze clean, 859 tests and the Linux release build green.
@@ -13,7 +17,8 @@
   green on ubuntu + windows: the 20 findings of the 2026-12-25
   repo audit are fixed, each behavior fix with a test that fails on the old code. analyze clean,
   **859 tests green (13 skipped)**; owner click-through on 2026-12-25 without
-  issues; no real Windows machine yet. Earlier: **`v0.4.19` published (pre-release)** carrying **R-56/D-133** (profile icons)
+  issues; no real Windows machine yet. Earlier: **`v0.4.19` published (pre-release, later promoted
+  to a full release)** carrying **R-56/D-133** (profile icons)
   and **B-16c** (patch/minor dependency refresh). R-56 — profile icons (D-133): a curated set of 16
   Material glyphs picked through a new **Icon** row in the create/edit dialog, stored as a semantic
   id in the new nullable `profiles.icon` column (schema v9, `workspaces` default, unknown ids fall
@@ -1041,6 +1046,7 @@
 | 2026-12-25 | R-57 | **R-57/D-134: repo audit and fixes** (owner requests: audit the whole repo, then “fix 1-20”): all 20 findings fixed; new tests include a v1→v9 migration test and a stalled-server download test. The new tests were also run against the old `lib/`, where they fail. analyze clean, 859 green (13 skipped). Committed `1671408`, pushed; CI run [51818038467](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51818038467) green on ubuntu + windows; no live pass | R-57, D-134 | `lib/platform/*`, `lib/state/*`, `lib/data/repositories/profiles_repository.dart`, `test/data/database_migration_test.dart` |
 | 2026-12-25 | B-16d | **B-16d: patch/minor dependency refresh** (owner request: evaluate upgrading dependencies, then proceed): 25 lock entries moved, obsolete `sqlite3_flutter_libs` removed, notices regenerated, no code change needed. analyze clean, 859 green (13 skipped), `flutter build linux --release` green. Committed `cbd27d2`, pushed; same CI run green | B-16d | `pubspec.yaml`, `pubspec.lock`, `THIRD_PARTY_NOTICES.md` |
 | 2026-12-25 | R-58 | **R-58: navigation lag fixed** (owner report): `AppShell` creates the six section views once instead of on every click; measured before/after with a scratch benchmark on a copy of the real data. analyze clean, 860 green (13 skipped). Committed and pushed | R-58 | `lib/ui/shell/app_shell.dart`, `test/app_shell_test.dart` |
+| 2026-12-25 | v0.4.20 | **`v0.4.20` released** (owner request: “create a release not a pre-release”): bump `c098578`; build-only run 51845197983 first, real pip install tested from that AppImage; published by run 51855507860 with a plain-English summary; assets re-downloaded and verified. CI on the bump needed one Windows rerun (R-50) | R-57, R-58, B-16d | GitHub release `v0.4.20` |
 
 ## Standing notes for the next agent
 

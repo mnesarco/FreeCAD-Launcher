@@ -877,6 +877,9 @@ Profile icons (D-133). Evidence:
 
 - [x] Every new behavior test fails on the old `lib/` and passes on the new one (scratch copy).
 - [x] AppImage environment scrub: pip, probe and macro-runner tests run with `APPDIR` set.
+- [x] Real pip install of `six` from the packaged 0.4.20 AppImage (isolated data folder), through
+  FreeCAD 1.1.4's AppImage and through a custom build's own Python; uninstall checked on the
+  first. pip got the real `HOME` and none of the launcher's `LD_LIBRARY_PATH`.
 - [x] CI run [51818038467](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51818038467) green on ubuntu + windows.
 - [ ] Windows machine: Explorer opens without an error message; a `.7z` custom import still works.
 - [x] Live pass on the real app: owner click-through on 2026-12-25, no issues.
@@ -897,7 +900,8 @@ Profile icons (D-133). Evidence:
   built app creates its database in an isolated `XDG_DATA_HOME`.
 - [x] CI run [51818038467](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51818038467) green on ubuntu + windows.
 - [x] Owner click-through on 2026-12-25, no issues.
-- [ ] AppImage/portable-zip smoke.
+- [x] `release.yml` run [51845197983](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51845197983)
+  (0.4.20, publishing off) green: AppImage/zip smoke, checksums, `sqlite3.dll` in the zip.
 
 ## 5. When something fails
 
