@@ -187,7 +187,7 @@ FreeCAD and the FreeCAD logo are trademarks of the FreeCAD Project Association A
 
 | Package | Version | License file |
 |---|---|---|
-| archive | 4.7.1 | LICENSE |
+| archive | 4.8.0 | LICENSE |
 | args | 2.7.0 | LICENSE |
 | async | 2.13.1 | LICENSE |
 | characters | 1.4.1 | LICENSE |
@@ -198,11 +198,11 @@ FreeCAD and the FreeCAD logo are trademarks of the FreeCAD Project Association A
 | convert | 3.1.2 | LICENSE |
 | cross_file | 0.3.5+5 | LICENSE |
 | crypto | 3.0.8 | LICENSE |
-| drift | 2.35.4 | LICENSE |
+| drift | 2.36.0 | LICENSE |
 | ffi | 2.2.0 | LICENSE |
 | file | 7.0.1 | LICENSE |
 | file_selector | 1.1.0 | LICENSE |
-| file_selector_android | 0.5.2+11 | LICENSE |
+| file_selector_android | 0.5.2+13 | LICENSE |
 | file_selector_ios | 0.5.3+7 | LICENSE |
 | file_selector_linux | 0.9.4+1 | LICENSE |
 | file_selector_macos | 0.9.5+2 | LICENSE |
@@ -213,30 +213,30 @@ FreeCAD and the FreeCAD logo are trademarks of the FreeCAD Project Association A
 | flutter | 0.0.0 | LICENSE |
 | flutter_localizations | 0.0.0 | LICENSE |
 | flutter_reorderable_grid_view | 5.10.0 | LICENSE |
-| flutter_svg | 2.5.1 | LICENSE |
+| flutter_svg | 2.6.0 | LICENSE |
 | flutter_web_plugins | 0.0.0 | LICENSE |
 | glob | 2.2.0 | LICENSE |
 | hooks | 2.2.0 | LICENSE |
-| http | 1.6.0 | LICENSE |
-| http_parser | 4.1.2 | LICENSE |
+| http | 1.7.0 | LICENSE |
+| http_parser | 4.1.3 | LICENSE |
 | intl | 0.20.3 | LICENSE |
-| jni | 1.2.1 | LICENSE |
-| jni_flutter | 1.1.0 | LICENSE |
-| jni_util | 1.0.0 | LICENSE |
+| jni | 1.3.0 | LICENSE |
+| jni_flutter | 1.1.1 | LICENSE |
+| jni_util | 1.0.1 | LICENSE |
 | logging | 1.3.0 | LICENSE |
 | material_color_utilities | 0.13.0 | LICENSE |
 | meta | 1.19.0 | LICENSE |
-| native_toolchain_c | 0.19.6 | LICENSE |
+| native_toolchain_c | 0.19.7 | LICENSE |
 | objective_c | 9.6.4 | LICENSE |
 | package_config | 3.0.0 | LICENSE |
 | path | 1.9.1 | LICENSE |
 | path_parsing | 1.1.0 | LICENSE |
-| path_provider | 2.1.6 | LICENSE |
-| path_provider_android | 2.3.1 | LICENSE |
-| path_provider_foundation | 2.6.0 | LICENSE |
-| path_provider_linux | 2.2.2 | LICENSE |
+| path_provider | 2.1.7 | LICENSE |
+| path_provider_android | 2.3.2 | LICENSE |
+| path_provider_foundation | 2.6.1 | LICENSE |
+| path_provider_linux | 2.2.3 | LICENSE |
 | path_provider_platform_interface | 2.1.3 | LICENSE |
-| path_provider_windows | 2.3.0 | LICENSE |
+| path_provider_windows | 2.3.1 | LICENSE |
 | petitparser | 7.1.0 | LICENSE |
 | platform | 3.2.0 | LICENSE |
 | plugin_platform_interface | 2.1.8 | LICENSE |
@@ -249,8 +249,7 @@ FreeCAD and the FreeCAD logo are trademarks of the FreeCAD Project Association A
 | signals_flutter | 7.1.0 | LICENSE |
 | sky_engine | 0.0.0 | LICENSE |
 | source_span | 1.10.2 | LICENSE |
-| sqlite3 | 3.9.2 | LICENSE |
-| sqlite3_flutter_libs | 0.6.0+eol | LICENSE |
+| sqlite3 | 3.9.4 | LICENSE |
 | stack_trace | 1.12.2 | LICENSE |
 | stream_channel | 2.1.4 | LICENSE |
 | string_scanner | 1.4.1 | LICENSE |
@@ -263,22 +262,22 @@ FreeCAD and the FreeCAD logo are trademarks of the FreeCAD Project Association A
 | url_launcher_macos | 3.2.6 | LICENSE |
 | url_launcher_platform_interface | 2.3.2 | LICENSE |
 | url_launcher_web | 2.4.3 | LICENSE |
-| url_launcher_windows | 3.1.6 | LICENSE |
-| uuid | 4.6.0 | LICENSE |
+| url_launcher_windows | 3.1.7 | LICENSE |
+| uuid | 4.7.0 | LICENSE |
 | vector_graphics | 1.3.2 | LICENSE |
 | vector_graphics_codec | 1.2.0 | LICENSE |
-| vector_graphics_compiler | 1.3.8 | LICENSE |
+| vector_graphics_compiler | 1.3.10 | LICENSE |
 | vector_math | 2.4.4 | LICENSE |
 | web | 1.1.2 | LICENSE |
 | xdg_directories | 1.1.0 | LICENSE |
-| xml | 7.0.1 | LICENSE |
+| xml | 7.1.0 | LICENSE |
 | yaml | 3.1.4 | LICENSE |
 
 ## License texts
 
 ### LICENSE — The MIT License
 
-Applies to: archive 4.7.1
+Applies to: archive 4.8.0
 
 ```text
 The MIT License
@@ -686,7 +685,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### LICENSE — Copyright 2013 The Flutter Authors
 
-Applies to: cross_file 0.3.5+5, file_selector 1.1.0, file_selector_ios 0.5.3+7, file_selector_linux 0.9.4+1, file_selector_macos 0.9.5+2, file_selector_platform_interface 2.7.0, file_selector_web 0.9.5, file_selector_windows 0.9.3+6, path_provider 2.1.6, path_provider_android 2.3.1, path_provider_foundation 2.6.0, path_provider_linux 2.2.2, path_provider_platform_interface 2.1.3, url_launcher 6.3.3, url_launcher_android 6.3.35, url_launcher_ios 6.4.2, url_launcher_linux 3.2.3, url_launcher_macos 3.2.6, url_launcher_web 2.4.3, url_launcher_windows 3.1.6, vector_graphics 1.3.2, vector_graphics_codec 1.2.0, vector_graphics_compiler 1.3.8, vector_math 2.4.4
+Applies to: cross_file 0.3.5+5, file_selector 1.1.0, file_selector_ios 0.5.3+7, file_selector_linux 0.9.4+1, file_selector_macos 0.9.5+2, file_selector_platform_interface 2.7.0, file_selector_web 0.9.5, file_selector_windows 0.9.3+6, path_provider 2.1.7, path_provider_android 2.3.2, path_provider_foundation 2.6.1, path_provider_linux 2.2.3, path_provider_platform_interface 2.1.3, path_provider_windows 2.3.1, url_launcher 6.3.3, url_launcher_android 6.3.35, url_launcher_ios 6.4.2, url_launcher_linux 3.2.3, url_launcher_macos 3.2.6, url_launcher_web 2.4.3, url_launcher_windows 3.1.7, vector_graphics 1.3.2, vector_graphics_codec 1.2.0, vector_graphics_compiler 1.3.10, vector_math 2.4.4
 
 ```text
 Copyright 2013 The Flutter Authors
@@ -718,7 +717,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### LICENSE — MIT License
 
-Applies to: drift 2.35.4
+Applies to: drift 2.36.0
 
 ```text
 MIT License
@@ -779,7 +778,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### LICENSE — Copyright 2013 The Flutter Authors
 
-Applies to: file_selector_android 0.5.2+11
+Applies to: file_selector_android 0.5.2+13
 
 ```text
 Copyright 2013 The Flutter Authors
@@ -1099,7 +1098,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 ### LICENSE — Copyright (c) 2018 Dan Field
 
-Applies to: flutter_svg 2.5.1, path_parsing 1.1.0
+Applies to: flutter_svg 2.6.0, path_parsing 1.1.0
 
 ```text
 Copyright (c) 2018 Dan Field
@@ -1125,7 +1124,7 @@ SOFTWARE.
 
 ### LICENSE — Copyright 2014, the Dart project authors.
 
-Applies to: glob 2.2.0, http 1.6.0, http_parser 4.1.2, path 1.9.1, pub_semver 2.2.1, source_span 1.10.2, string_scanner 1.4.1
+Applies to: glob 2.2.0, http 1.7.0, http_parser 4.1.3, path 1.9.1, pub_semver 2.2.1, source_span 1.10.2, string_scanner 1.4.1
 
 ```text
 Copyright 2014, the Dart project authors. 
@@ -1193,7 +1192,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### LICENSE — Copyright 2022, the Dart project authors.
 
-Applies to: jni 1.2.1
+Applies to: jni 1.3.0
 
 ```text
 Copyright 2022, the Dart project authors.
@@ -1227,7 +1226,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### LICENSE — Copyright 2026, the Dart project authors.
 
-Applies to: jni_flutter 1.1.0, jni_util 1.0.0
+Applies to: jni_flutter 1.1.1, jni_util 1.0.1
 
 ```text
 Copyright 2026, the Dart project authors.
@@ -1504,7 +1503,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### LICENSE — Copyright 2023, the Dart project authors.
 
-Applies to: native_toolchain_c 0.19.6
+Applies to: native_toolchain_c 0.19.7
 
 ```text
 Copyright 2023, the Dart project authors.
@@ -1570,9 +1569,38 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+### LICENSE — The MIT License
+
+Applies to: petitparser 7.1.0, xml 7.1.0
+
+```text
+The MIT License
+
+Copyright (c) 2006-2026 Lukas Renggli.
+All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
 ### LICENSE — Copyright 2013 The Flutter Authors. All rights reserved.
 
-Applies to: path_provider_windows 2.3.0, plugin_platform_interface 2.1.8, url_launcher_platform_interface 2.3.2, xdg_directories 1.1.0
+Applies to: plugin_platform_interface 2.1.8, url_launcher_platform_interface 2.3.2, xdg_directories 1.1.0
 
 ```text
 Copyright 2013 The Flutter Authors. All rights reserved.
@@ -1600,35 +1628,6 @@ LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
 ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-```
-
-### LICENSE — The MIT License
-
-Applies to: petitparser 7.1.0, xml 7.0.1
-
-```text
-The MIT License
-
-Copyright (c) 2006-2026 Lukas Renggli.
-All rights reserved.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
 ```
 
 ### LICENSE — MIT License
@@ -31510,7 +31509,7 @@ Google, and others. All Rights Reserved.
 
 ### LICENSE — MIT License
 
-Applies to: sqlite3 3.9.2, sqlite3_flutter_libs 0.6.0+eol
+Applies to: sqlite3 3.9.4
 
 ```text
 MIT License
@@ -31572,7 +31571,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### LICENSE — Copyright (c) 2021 Yulian Kuncheff
 
-Applies to: uuid 4.6.0
+Applies to: uuid 4.7.0
 
 ```text
 Copyright (c) 2021 Yulian Kuncheff

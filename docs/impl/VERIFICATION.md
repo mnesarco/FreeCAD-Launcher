@@ -881,6 +881,14 @@ Profile icons (D-133). Evidence:
 - [ ] Live pass on the real app.
 - `flutter analyze` clean; full suite **859 green (13 skipped)**.
 
+### B-16d (2026-12-25, `devel`, committed, not pushed)
+
+- [x] `flutter pub upgrade` moved 25 lock entries; `sqlite3_flutter_libs` removed; no `.g.dart` diff.
+- [x] analyze clean, full suite **859 green (13 skipped)**, `flutter build linux --release` green.
+- [x] Without `sqlite3_flutter_libs` the release bundle has the same native libraries, and the
+  built app creates its database in an isolated `XDG_DATA_HOME`.
+- [ ] CI on Ubuntu + Windows, AppImage/portable-zip smoke, live pass.
+
 ## 5. When something fails
 
 1. Capture the job log tail and app logs from `logs/`.

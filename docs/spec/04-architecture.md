@@ -6,7 +6,7 @@
 |---|---|
 | UI | Flutter (stable channel), Material 3 |
 | State | `signals_flutter` (signals, streamSignal); controller classes per feature |
-| Persistence | `drift` + `sqlite3_flutter_libs`, codegen via `build_runner` |
+| Persistence | `drift` + `sqlite3` (bundled by its build hook), codegen via `build_runner` |
 | HTTP | `package:http` with a shared client (timeouts, ETag cache, optional token) |
 | Archives | `package:archive` (zip, tar.gz, gzip); **7z requires an external strategy** (see risks) |
 | Crypto | `package:crypto` (SHA-256) |
