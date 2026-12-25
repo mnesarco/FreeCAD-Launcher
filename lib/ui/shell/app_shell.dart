@@ -36,6 +36,22 @@ class _AppShellState extends State<AppShell> {
   final _addonsKey = GlobalKey<AddonsViewState>();
   final _macrosKey = GlobalKey<MacrosViewState>();
 
+  /// In [AppSection] order. Created once: new instances would rebuild all six sections, hidden
+  /// ones included, on every navigation.
+  late final List<Widget> _views = [
+    HomeView(
+      onOpenProfile: (profileId) {
+        AppScope.of(context).shell.select(AppSection.profiles);
+        _profilesKey.currentState?.openProfile(profileId);
+      },
+    ),
+    ProfilesView(key: _profilesKey),
+    BuildsView(key: _buildsKey),
+    AddonsView(key: _addonsKey),
+    MacrosView(key: _macrosKey),
+    const SettingsView(),
+  ];
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -130,42 +146,31 @@ class _AppShellState extends State<AppShell> {
         icon: Icons.home_outlined,
         selectedIcon: Icons.home,
         label: l10n.navHome,
-        view: HomeView(
-          onOpenProfile: (profileId) {
-            shell.select(AppSection.profiles);
-            _profilesKey.currentState?.openProfile(profileId);
-          },
-        ),
       ),
       _Section(
         icon: Icons.workspaces_outlined,
         selectedIcon: Icons.workspaces,
         label: l10n.navProfiles,
-        view: ProfilesView(key: _profilesKey),
       ),
       _Section(
         icon: FreeCADIcons.freecad,
         selectedIcon: FreeCADIcons.freecad,
         label: l10n.navVersions,
-        view: BuildsView(key: _buildsKey),
       ),
       _Section(
         icon: Icons.extension_outlined,
         selectedIcon: Icons.extension,
         label: l10n.navAddons,
-        view: AddonsView(key: _addonsKey),
       ),
       _Section(
         icon: Icons.auto_fix_high_outlined,
         selectedIcon: Icons.auto_fix_high,
         label: l10n.navMacros,
-        view: MacrosView(key: _macrosKey),
       ),
       _Section(
         icon: Icons.settings_outlined,
         selectedIcon: Icons.settings,
         label: l10n.navSettings,
-        view: const SettingsView(),
       ),
     ];
 
@@ -193,7 +198,7 @@ class _AppShellState extends State<AppShell> {
           Expanded(
             child: IndexedStack(
               index: AppSection.values.indexOf(section),
-              children: [for (final section in sections) section.view],
+              children: _views,
             ),
           ),
         ],
@@ -210,13 +215,11 @@ class _Section {
     required this.icon,
     required this.selectedIcon,
     required this.label,
-    required this.view,
   });
 
   final IconData icon;
   final IconData selectedIcon;
   final String label;
-  final Widget view;
 }
 
 class _StatusBar extends SignalWidget {

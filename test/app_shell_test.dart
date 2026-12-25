@@ -19,6 +19,7 @@ import 'package:freecad_launcher/state/addons_controller.dart';
 import 'package:freecad_launcher/state/macros_controller.dart';
 import 'package:freecad_launcher/state/news_controller.dart';
 import 'package:freecad_launcher/state/app_services.dart';
+import 'package:freecad_launcher/state/shell_controller.dart';
 
 import 'helpers/fake_addon_catalog.dart';
 import 'helpers/fake_download.dart';
@@ -223,6 +224,19 @@ void main() {
     await open('Settings');
     expect(find.text('Data directory:'), findsOneWidget);
     expect(find.text('/tmp/freecad_launcher_test'), findsOneWidget);
+  });
+
+  testWidgets('navigating does not rebuild the section views', (tester) async {
+    await pumpApp(tester);
+    List<Widget> views() => tester.widget<IndexedStack>(find.byType(IndexedStack)).children;
+    final initial = [...views()];
+
+    await sendShortcut(tester, LogicalKeyboardKey.digit3);
+
+    expect(services.shell.section.value, AppSection.versions);
+    for (final (index, view) in views().indexed) {
+      expect(view, same(initial[index]));
+    }
   });
 
   testWidgets('keyboard shortcuts switch sections and act on the active one', (tester) async {

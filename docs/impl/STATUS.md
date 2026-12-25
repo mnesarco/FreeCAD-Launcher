@@ -4,7 +4,9 @@
 > `TASKS.md` and `DECISIONS.md`.
 
 - **Updated**: 2026-12-25
-- **Current work**: **B-16d committed (`cbd27d2`) and pushed**: patch/minor dependency refresh (25 packages)
+- **Current work**: **R-58 committed and pushed**: section navigation no longer rebuilds all
+  six views (frame build ~177 ms → 3–11 ms in a profile build); 860 tests green (13 skipped).
+  **B-16d committed (`cbd27d2`) and pushed**: patch/minor dependency refresh (25 packages)
   and `sqlite3_flutter_libs` removed; analyze clean, 859 tests and the Linux release build green.
   **R-57/D-134 committed (`1671408`) and pushed**; CI run
   [51818038467](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51818038467)
@@ -1037,6 +1039,7 @@
 | 2026-12-02 | R-56-rel | **`v0.4.19` pre-release published** (owner request: “commit all, push, release”): feature committed `8706bd3` (`feat(profiles): pick a curated icon for each profile [R-56]`) and bump `cb3aece` (`chore(release): bump version to 0.4.19 [R-56, B-16c]`, `check_version.sh` OK) pushed to `origin/devel` (`eeb27d9..cb3aece`, carrying the two B-16c commits as well); CI run [46990706251](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/46990706251) green on ubuntu + windows; manual `release.yml` run [46990710825](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/46990710825) (`create_release=true`, tag `v0.4.19`, `prerelease=true`, ref `devel`) green on appimage (1m46s) / windows / publish (11s) and the GitHub pre-release published with a plain-English summary (`gh release edit`). Assets re-downloaded and verified: both sidecars `sha256sum -c` OK, AppImage `--version` = “FreeCAD Launcher 0.4.19” (exit 0), zip carries `7zr.exe`/`freecad_launcher.exe`/`sqlite3.dll`/`dartjni.dll`/`LICENSE`/notices + app-local MSVC runtime (which also settles the B-16c `sqlite3` 3.9.2 native-asset question). The release carries R-56/D-133 and B-16c; TASKS updated | R-56, B-16c, D-133 | `lib/core/constants.dart`, `pubspec.yaml`, `docs/impl/{STATUS,TASKS}.md` | `pubspec.lock`, `lib/data/database.g.dart`, `lib/ui/profiles/profiles_view.dart`, `test/ui/profiles_view_test.dart`, `THIRD_PARTY_NOTICES.md`, `.github/workflows/ci.yml`, `AGENTS.md`, `README.md`, `docs/user-guide.md`, `docs/spec/{04-architecture,07-distribution}.md`, `docs/impl/{TASKS,STATUS,VERIFICATION}.md` |
 | 2026-12-25 | R-57 | **R-57/D-134: repo audit and fixes** (owner requests: audit the whole repo, then “fix 1-20”): all 20 findings fixed; new tests include a v1→v9 migration test and a stalled-server download test. The new tests were also run against the old `lib/`, where they fail. analyze clean, 859 green (13 skipped). Committed `1671408`, pushed; CI run [51818038467](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51818038467) green on ubuntu + windows; no live pass | R-57, D-134 | `lib/platform/*`, `lib/state/*`, `lib/data/repositories/profiles_repository.dart`, `test/data/database_migration_test.dart` |
 | 2026-12-25 | B-16d | **B-16d: patch/minor dependency refresh** (owner request: evaluate upgrading dependencies, then proceed): 25 lock entries moved, obsolete `sqlite3_flutter_libs` removed, notices regenerated, no code change needed. analyze clean, 859 green (13 skipped), `flutter build linux --release` green. Committed `cbd27d2`, pushed; same CI run green | B-16d | `pubspec.yaml`, `pubspec.lock`, `THIRD_PARTY_NOTICES.md` |
+| 2026-12-25 | R-58 | **R-58: navigation lag fixed** (owner report): `AppShell` creates the six section views once instead of on every click; measured before/after with a scratch benchmark on a copy of the real data. analyze clean, 860 green (13 skipped). Committed and pushed | R-58 | `lib/ui/shell/app_shell.dart`, `test/app_shell_test.dart` |
 
 ## Standing notes for the next agent
 
