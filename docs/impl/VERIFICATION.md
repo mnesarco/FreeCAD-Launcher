@@ -873,21 +873,23 @@ Profile icons (D-133). Evidence:
 - Not run live: the GUI click-through of the icon row (the dialog path is covered by the widget
   tests); owner check optional.
 
-### R-57 (2026-12-25, `devel`, committed, not pushed)
+### R-57 (2026-12-25, `devel`, committed `1671408`)
 
 - [x] Every new behavior test fails on the old `lib/` and passes on the new one (scratch copy).
 - [x] AppImage environment scrub: pip, probe and macro-runner tests run with `APPDIR` set.
-- [ ] Windows: Explorer opens without an error message; a `.7z` custom import still works.
+- [x] CI run [51818038467](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51818038467) green on ubuntu + windows.
+- [ ] Windows machine: Explorer opens without an error message; a `.7z` custom import still works.
 - [ ] Live pass on the real app.
 - `flutter analyze` clean; full suite **859 green (13 skipped)**.
 
-### B-16d (2026-12-25, `devel`, committed, not pushed)
+### B-16d (2026-12-25, `devel`, committed `cbd27d2`)
 
 - [x] `flutter pub upgrade` moved 25 lock entries; `sqlite3_flutter_libs` removed; no `.g.dart` diff.
 - [x] analyze clean, full suite **859 green (13 skipped)**, `flutter build linux --release` green.
 - [x] Without `sqlite3_flutter_libs` the release bundle has the same native libraries, and the
   built app creates its database in an isolated `XDG_DATA_HOME`.
-- [ ] CI on Ubuntu + Windows, AppImage/portable-zip smoke, live pass.
+- [x] CI run [51818038467](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51818038467) green on ubuntu + windows.
+- [ ] AppImage/portable-zip smoke, live pass.
 
 ## 5. When something fails
 
