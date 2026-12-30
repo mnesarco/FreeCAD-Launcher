@@ -946,6 +946,14 @@ Profile icons (D-133). Evidence:
 - [x] analyze clean, affected test files green (full suite not run).
 - [ ] The "Could not save the collection" message has no test.
 
+### Release v0.4.21 (2026-12-30)
+
+- [x] Full suite 885 green (13 skipped), analyze clean; CI green on ubuntu + windows for `46902b8`.
+- [x] `release.yml` run 52843360064 green: AppImage smoke prints 0.4.21, Windows `--version` exits 0.
+- [x] Release is Latest, not a pre-release; tag on `46902b8`; asset digests match the `.sha256` files.
+- [ ] Assets not downloaded and run on a local machine; no click-through; no real Windows machine;
+      `-E` not checked against a real FreeCAD.
+
 ## 5. When something fails
 
 1. Capture the job log tail and app logs from `logs/`.

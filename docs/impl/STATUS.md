@@ -4,11 +4,12 @@
 > `TASKS.md` and `DECISIONS.md`.
 
 - **Updated**: 2026-12-30
-- **Current work**: **R-59/D-135 (GUI redesign) and R-60/D-136 (custom addons from the
-  profile) and R-61/D-137 (custom addons in collections, schema v10) and
-  R-62/D-138 (extra macro folders per profile, schema v11) implemented on `redesign2`,
-  not committed**: analyze clean; full suite green before R-61 (868, 13 skipped), affected tests green after it. Next: owner
-  click-through and commit approval. Earlier: **`v0.4.20` published (full release, Latest)** from `c098578`, `release.yml` run
+- **Current work**: **`v0.4.21` published (full release, Latest)** from `46902b8`, `release.yml` run
+  [52843360064](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/52843360064), carrying
+  R-59/D-135 (GUI redesign), R-60/D-136 and R-61/D-137 (custom addons from the profile and in
+  collections), R-62/D-138 (extra macro folders); schema v11. Full suite 885 green (13 skipped), CI
+  green on ubuntu + windows. Next: owner click-through of the new GUI (none recorded),
+  Windows-machine check and the flaky Windows tests (R-50). Earlier: **`v0.4.20` published (full release, Latest)** from `c098578`, `release.yml` run
   [51855507860](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51855507860), carrying
   R-57, R-58 and B-16d; published assets re-verified (checksums, `--version`). Next: Windows-machine
   check (Explorer, `.7z` import) and the flaky Windows tests (R-50).
@@ -1056,6 +1057,7 @@
 | 2026-12-30 | R-62 | **R-62/D-138: extra macro folders per profile** (owner request): **Custom paths** in the profile's Macros tab, passed as `-E` at launch; from FreeCAD 1.1.0, always for custom builds; schema v11. Affected tests green, not committed | R-62 | `lib/domain/profiles/macro_paths.dart`, `lib/ui/macros/macro_paths_dialog.dart`, `lib/state/profiles_controller.dart` | Owner click-through, commit |
 | 2026-12-30 | R-61 | **R-61/D-137: custom addons in collections** (owner request, plan approved): split **Add addon** button, items store their source (schema v10), Apply installs from it, JSON carries repository sources without local paths. Also: the profile row's Launch button is now a plain icon. Affected tests green, not committed | R-61 | `lib/domain/{addons/addon_source,bundles/*}.dart`, `lib/state/{bundles,bundle_apply,addons}_controller.dart`, `lib/ui/addons/*` | Owner click-through, commit |
 | 2026-12-30 | R-60 | **R-60/D-136: custom addons from the profile** (owner request and choice of a split button): **Add addon** opens the catalog, its arrow adds **Custom…**; the form is shared with Addons → Custom. analyze clean, 868 green (13 skipped), Linux release build green. Not committed | R-60 | `lib/ui/addons/custom_addon_form.dart`, `lib/ui/addons/addon_install_flow.dart`, `lib/ui/profiles/profile_detail_view.dart` | Owner click-through, commit |
+| 2026-12-30 | v0.4.21 | **`v0.4.21` released** (owner request: “bump version, commit, push, release”): work `19c1b2e`, bump `46902b8`; 885 green (13 skipped); CI run [52803935547](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/52803935547) green on ubuntu + windows on attempt 2 (attempt 1 cancelled, no runner was ever assigned); published by run [52843360064](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/52843360064) with a plain-English summary; published digests match the sidecars. No click-through | R-59..R-62 | GitHub release `v0.4.21` | Owner click-through |
 
 ## Standing notes for the next agent
 
