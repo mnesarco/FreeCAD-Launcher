@@ -25,6 +25,8 @@ import 'package:freecad_launcher/ui/widgets/compact_badge.dart';
 import 'package:freecad_launcher/ui/widgets/compact_dropdown.dart';
 import 'package:freecad_launcher/ui/widgets/empty_state.dart';
 import 'package:freecad_launcher/ui/widgets/form_row.dart';
+import 'package:freecad_launcher/ui/widgets/master_detail.dart';
+import 'package:freecad_launcher/ui/widgets/section_header.dart';
 
 class AddonsView extends StatefulWidget {
   const AddonsView({super.key});
@@ -75,25 +77,13 @@ class AddonsViewState extends State<AddonsView>
 
   @override
   Widget build(BuildContext context) {
-    final controller = AppScope.of(context).addons;
-    final selectedId = _selectedAddonId;
-    if (selectedId != null && controller.byId(selectedId) != null) {
-      return AddonDetailView(
-        addonId: selectedId,
-        onBack: () => setState(() => _selectedAddonId = null),
-      );
-    }
-
     final l10n = AppLocalizations.of(context);
     return Column(
       children: [
-        TabBar(
+        SectionHeader(
+          title: l10n.navAddons,
           controller: _tabs,
-          tabs: [
-            Tab(text: l10n.addonsTabCatalog),
-            Tab(text: l10n.addonsTabCollections),
-            Tab(text: l10n.addonsTabCustom),
-          ],
+          tabs: [l10n.addonsTabCatalog, l10n.addonsTabCollections, l10n.addonsTabCustom],
         ),
         Expanded(
           child: TabBarView(
@@ -102,7 +92,8 @@ class AddonsViewState extends State<AddonsView>
               _CatalogTab(
                 searchController: _searchController,
                 searchFocusNode: _searchFocusNode,
-                onOpen: (addon) => setState(() => _selectedAddonId = addon.id),
+                selectedId: _selectedAddonId,
+                onSelect: (addonId) => setState(() => _selectedAddonId = addonId),
               ),
               const CollectionsTab(),
               const CustomAddonsTab(),
@@ -118,12 +109,14 @@ class _CatalogTab extends SignalWidget {
   const _CatalogTab({
     required this.searchController,
     required this.searchFocusNode,
-    required this.onOpen,
+    required this.selectedId,
+    required this.onSelect,
   });
 
   final TextEditingController searchController;
   final FocusNode searchFocusNode;
-  final ValueChanged<Addon> onOpen;
+  final String? selectedId;
+  final ValueChanged<String?> onSelect;
 
   Future<void> _checkUpdates(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
@@ -160,200 +153,226 @@ class _CatalogTab extends SignalWidget {
       outdatedByAddon[update.addonId] = (outdatedByAddon[update.addonId] ?? 0) + 1;
     }
 
-    Widget body;
-    if (loading && addons.isEmpty) {
-      body = const Center(child: CircularProgressIndicator());
-    } else if (error != null && addons.isEmpty) {
-      body = EmptyState(
-        icon: Icons.cloud_off_outlined,
-        title: l10n.addonsLoadFailed,
-        message: error.toString(),
-        action: FilledButton.tonal(
-          onPressed: () => controller.load(forceRefresh: true),
-          child: Text(l10n.versionsRetry),
-        ),
-      );
-    } else if (loaded && addons.isEmpty) {
-      body = EmptyState(
-        icon: Icons.extension_outlined,
-        title: l10n.addonsCatalogEmptyTitle,
-        message: l10n.addonsCatalogEmptyMessage,
-        action: FilledButton.tonal(
-          onPressed: () => controller.load(forceRefresh: true),
-          child: Text(l10n.addonsRefresh),
-        ),
-      );
-    } else if (filtered.isEmpty) {
-      body = Center(child: Text(l10n.addonsFilteredEmpty));
-    } else {
-      body = GridView.builder(
-        padding: const EdgeInsets.all(12),
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 380,
-          mainAxisExtent: 170,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-        ),
-        itemCount: filtered.length,
-        itemBuilder: (context, index) {
-          final addon = filtered[index];
-          return _AddonCard(
-            addon: addon,
-            installedCount: installedCounts[addon.id] ?? 0,
-            updateCount: outdatedByAddon[addon.id] ?? 0,
-            onTap: () => onOpen(addon),
-          );
-        },
-      );
-    }
+    final opened = addons.any((addon) => addon.id == selectedId);
+    final shownId = opened ? selectedId : filtered.firstOrNull?.id;
 
-    return Column(
-      children: [
-        if (freshness == CatalogFreshness.stale)
+    Widget list(bool sideBySide) {
+      Widget body;
+      if (loading && addons.isEmpty) {
+        body = const Center(child: CircularProgressIndicator());
+      } else if (error != null && addons.isEmpty) {
+        body = EmptyState(
+          icon: Icons.cloud_off_outlined,
+          title: l10n.addonsLoadFailed,
+          message: error.toString(),
+          action: FilledButton.tonal(
+            onPressed: () => controller.load(forceRefresh: true),
+            child: Text(l10n.versionsRetry),
+          ),
+        );
+      } else if (loaded && addons.isEmpty) {
+        body = EmptyState(
+          icon: Icons.extension_outlined,
+          title: l10n.addonsCatalogEmptyTitle,
+          message: l10n.addonsCatalogEmptyMessage,
+          action: FilledButton.tonal(
+            onPressed: () => controller.load(forceRefresh: true),
+            child: Text(l10n.addonsRefresh),
+          ),
+        );
+      } else if (filtered.isEmpty) {
+        body = Center(child: Text(l10n.addonsFilteredEmpty));
+      } else {
+        body = ListView.builder(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          itemCount: filtered.length,
+          itemBuilder: (context, index) {
+            final addon = filtered[index];
+            return _AddonRow(
+              addon: addon,
+              installedCount: installedCounts[addon.id] ?? 0,
+              updateCount: outdatedByAddon[addon.id] ?? 0,
+              selected: sideBySide && addon.id == shownId,
+              onTap: () => onSelect(addon.id),
+            );
+          },
+        );
+      }
+
+      return Column(
+        children: [
+          if (freshness == CatalogFreshness.stale)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 16, 0),
+              child: Row(
+                children: [
+                  const Icon(Icons.warning_amber_outlined, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(l10n.addonsStale)),
+                ],
+              ),
+            ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            padding: const EdgeInsets.fromLTRB(20, 12, 16, 0),
             child: Row(
               children: [
-                const Icon(Icons.warning_amber_outlined, size: 18),
+                Expanded(
+                  child: TextField(
+                    controller: searchController,
+                    focusNode: searchFocusNode,
+                    onChanged: (value) => controller.query.value = value,
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      hintText: l10n.addonsSearchHint,
+                      isDense: true,
+                      suffixIcon: query.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.clear),
+                              tooltip: l10n.addonsClearSearch,
+                              onPressed: () {
+                                searchController.clear();
+                                controller.query.value = '';
+                              },
+                            ),
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 8),
-                Expanded(child: Text(l10n.addonsStale)),
+                if (versions.isNotEmpty) ...[
+                  IntrinsicWidth(
+                    child: CompactDropdown<String?>(
+                      value: freecadFilter,
+                      hint: Text(l10n.addonsFilterFreecad),
+                      items: [
+                        DropdownMenuItem(value: null, child: Text(l10n.addonsFilterAnyVersion)),
+                        for (final version in versions)
+                          DropdownMenuItem(value: version, child: Text(version)),
+                      ],
+                      onChanged: controller.setFreecadFilter,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                const _FilterMenu(),
+                const SizedBox(width: 4),
+                IconButton(
+                  icon: const Icon(Icons.system_update_alt),
+                  tooltip: l10n.updatesCheck,
+                  onPressed: checking ? null : () => _checkUpdates(context),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.refresh),
+                  tooltip: l10n.addonsRefresh,
+                  onPressed: loading ? null : () => controller.load(forceRefresh: true),
+                ),
               ],
             ),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: searchController,
-                  focusNode: searchFocusNode,
-                  onChanged: (value) => controller.query.value = value,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: l10n.addonsSearchHint,
-                    isDense: true,
-                    suffixIcon: query.isEmpty
-                        ? null
-                        : IconButton(
-                            icon: const Icon(Icons.clear),
-                            tooltip: l10n.addonsClearSearch,
-                            onPressed: () {
-                              searchController.clear();
-                              controller.query.value = '';
-                            },
-                          ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (versions.isNotEmpty) ...[
-                IntrinsicWidth(
-                  child: CompactDropdown<String?>(
-                    value: freecadFilter,
-                    hint: Text(l10n.addonsFilterFreecad),
-                    items: [
-                      DropdownMenuItem(value: null, child: Text(l10n.addonsFilterAnyVersion)),
-                      for (final version in versions)
-                        DropdownMenuItem(value: version, child: Text(version)),
-                    ],
-                    onChanged: controller.setFreecadFilter,
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              const _FilterMenu(),
-              const SizedBox(width: 4),
-              IconButton(
-                icon: const Icon(Icons.system_update_alt),
-                tooltip: l10n.updatesCheck,
-                onPressed: checking ? null : () => _checkUpdates(context),
-              ),
-              IconButton(
-                icon: const Icon(Icons.refresh),
-                tooltip: l10n.addonsRefresh,
-                onPressed: loading ? null : () => controller.load(forceRefresh: true),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        Expanded(child: body),
-      ],
+          const SizedBox(height: 8),
+          Expanded(child: body),
+        ],
+      );
+    }
+
+    return MasterDetail(
+      listFraction: 0.52,
+      opened: opened,
+      onBack: () => onSelect(null),
+      detail: shownId == null
+          ? null
+          : (onBack) => AddonDetailView(addonId: shownId, onBack: onBack),
+      list: list,
     );
   }
 }
 
-class _AddonCard extends StatelessWidget {
-  const _AddonCard({
+class _AddonRow extends StatelessWidget {
+  const _AddonRow({
     required this.addon,
     required this.installedCount,
     this.updateCount = 0,
+    required this.selected,
     required this.onTap,
   });
 
   final Addon addon;
   final int installedCount;
   final int updateCount;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  AddonIcon(base64Data: addon.primaryBranch.metadata?.iconBase64, size: 36),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Material(
+        color: selected ? theme.colorScheme.primaryContainer : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AddonIcon(base64Data: addon.primaryBranch.metadata?.iconBase64, size: 34),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              addon.displayName,
+                              style: theme.textTheme.titleSmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (addon.version.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Text('v${addon.version}', style: theme.textTheme.bodySmall),
+                          ],
+                        ],
+                      ),
+                      if (addon.description.isNotEmpty)
                         Text(
-                          addon.displayName,
-                          style: theme.textTheme.titleSmall,
-                          maxLines: 1,
+                          addon.description,
+                          style: theme.textTheme.bodySmall,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        if (addon.version.isNotEmpty)
-                          Text('v${addon.version}', style: theme.textTheme.bodySmall),
-                      ],
-                    ),
+                      if (addon.tags.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Wrap(
+                            spacing: 4,
+                            runSpacing: 4,
+                            children: [
+                              for (final tag in addon.tags.take(3)) CompactBadge(label: tag),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
-                  if (updateCount > 0)
-                    CompactBadge(
-                      icon: Icons.system_update_alt,
-                      label: l10n.updatesBadge(updateCount),
-                      tone: CompactBadgeTone.info,
-                    )
-                  else if (installedCount > 0)
-                    CompactBadge(label: l10n.addonsInstalledBadge, tone: CompactBadgeTone.success),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: Text(
-                  addon.description,
-                  style: theme.textTheme.bodySmall,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              if (addon.tags.isNotEmpty)
-                Wrap(
-                  spacing: 4,
-                  children: [for (final tag in addon.tags.take(3)) CompactBadge(label: tag)],
-                ),
-            ],
+                const SizedBox(width: 8),
+                if (updateCount > 0)
+                  CompactBadge(
+                    icon: Icons.system_update_alt,
+                    label: l10n.updatesBadge(updateCount),
+                    tone: CompactBadgeTone.info,
+                  )
+                else if (installedCount > 0)
+                  CompactBadge(label: l10n.addonsInstalledBadge, tone: CompactBadgeTone.success),
+              ],
+            ),
           ),
         ),
       ),
@@ -365,7 +384,7 @@ class AddonDetailView extends SignalStatefulWidget {
   const AddonDetailView({super.key, required this.addonId, required this.onBack});
 
   final String addonId;
-  final VoidCallback onBack;
+  final VoidCallback? onBack;
 
   @override
   State<AddonDetailView> createState() => _AddonDetailViewState();
@@ -427,28 +446,131 @@ class _AddonDetailViewState extends State<AddonDetailView> {
 
     return Column(
       children: [
-        _DetailHeader(title: currentAddon.displayName, onBack: widget.onBack),
+        _DetailHeader(
+          title: currentAddon.displayName,
+          onBack: widget.onBack,
+          icon: AddonIcon(base64Data: metadata?.iconBase64, size: 40),
+        ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            key: ValueKey(currentAddon.id),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AddonIcon(base64Data: metadata?.iconBase64, size: 56),
-                  const SizedBox(width: 16),
-                  Expanded(child: Text(currentAddon.description)),
-                ],
-              ),
+              Text(currentAddon.description),
               if (installedCount > 0) ...[
                 const SizedBox(height: 8),
-                CompactBadge(
-                  label: l10n.addonsInstalledIn(installedCount),
-                  tone: CompactBadgeTone.success,
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: CompactBadge(
+                    label: l10n.addonsInstalledIn(installedCount),
+                    tone: CompactBadgeTone.success,
+                  ),
                 ),
               ],
               const SizedBox(height: 16),
-              _InfoCard(
+              if (profiles.isEmpty)
+                Text(l10n.addonsNoProfiles, style: Theme.of(context).textTheme.bodySmall)
+              else ...[
+                FormRow(
+                  label: l10n.addonsInstallTarget,
+                  field: FormDropdown<String>(
+                    value: profileId,
+                    items: [
+                      for (final profile in profiles)
+                        DropdownMenuItem(value: profile.id, child: Text(profile.name)),
+                    ],
+                    onChanged: installing ? null : (value) => setState(() => _profileId = value),
+                  ),
+                ),
+                Row(
+                  children: [
+                    if (installedInSelected)
+                      if (pinned)
+                        CompactBadge(icon: Icons.push_pin, label: l10n.addonsPinned)
+                      else if (updateAvailable)
+                        FilledButton.icon(
+                          onPressed: installing
+                              ? null
+                              : () => _update(currentAddon, selectedRef, profileId!),
+                          icon: const Icon(Icons.upgrade_outlined),
+                          label: Text(l10n.addonsUpdate),
+                        )
+                      else
+                        CompactBadge(
+                          label: l10n.addonsInstalledBadge,
+                          tone: CompactBadgeTone.success,
+                        )
+                    else
+                      FilledButton.icon(
+                        onPressed: canInstall
+                            ? () => _install(currentAddon, selectedRef, profileId!)
+                            : null,
+                        icon: installing
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.download_outlined),
+                        label: Text(l10n.addonsInstall),
+                      ),
+                    if (installedInSelected) ...[
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: installing ? null : () => _remove(currentAddon, profileId!),
+                        icon: const Icon(Icons.delete_outline),
+                        label: Text(l10n.addonsRemove),
+                      ),
+                    ],
+                  ],
+                ),
+                if (installedInSelected && updateAvailable) ...[
+                  const SizedBox(height: 4),
+                  Text(l10n.addonsUpdateAvailable, style: Theme.of(context).textTheme.bodySmall),
+                ],
+                if (installError != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '${l10n.addonsInstallFailed}: $installError',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error),
+                  ),
+                ],
+                if (requirementsError != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '${l10n.addonsRequirementsFailed}: $requirementsError',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error),
+                  ),
+                ],
+              ],
+              const SizedBox(height: 16),
+              Text(l10n.addonsBranches, style: Theme.of(context).textTheme.titleMedium),
+              RadioGroup<String>(
+                groupValue: selectedRef,
+                onChanged: (value) {
+                  if (value != null) {
+                    controller.selectBranch(currentAddon.id, value);
+                  }
+                },
+                child: Column(
+                  children: [
+                    for (final branch in currentAddon.branches)
+                      RadioListTile<String>(
+                        value: branch.gitRef,
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(branch.displayName),
+                        subtitle: Text(branch.gitRef),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _InfoSection(
                 title: l10n.addonsVersion,
                 rows: [
                   _InfoRow(l10n.addonsVersion, currentAddon.version),
@@ -467,8 +589,8 @@ class _AddonDetailViewState extends State<AddonDetailView> {
                   _InfoRow(l10n.addonsDependencies, _dependenciesLabel(l10n, currentAddon)),
                 ],
               ),
-              const SizedBox(height: 12),
-              _InfoCard(
+              const SizedBox(height: 16),
+              _InfoSection(
                 title: l10n.addonsRepository,
                 rows: [_InfoRow(l10n.addonsRepository, currentAddon.primaryBranch.repositoryUrl)],
                 trailing: TextButton.icon(
@@ -478,127 +600,6 @@ class _AddonDetailViewState extends State<AddonDetailView> {
                   ),
                   icon: const Icon(Icons.open_in_new, size: 16),
                   label: Text(l10n.addonsOpenRepository),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(l10n.addonsBranches, style: Theme.of(context).textTheme.titleSmall),
-                      const SizedBox(height: 4),
-                      RadioGroup<String>(
-                        groupValue: selectedRef,
-                        onChanged: (value) {
-                          if (value != null) {
-                            controller.selectBranch(currentAddon.id, value);
-                          }
-                        },
-                        child: Column(
-                          children: [
-                            for (final branch in currentAddon.branches)
-                              RadioListTile<String>(
-                                value: branch.gitRef,
-                                dense: true,
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(branch.displayName),
-                                subtitle: Text(branch.gitRef),
-                              ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      if (profiles.isEmpty)
-                        Text(l10n.addonsNoProfiles, style: Theme.of(context).textTheme.bodySmall)
-                      else ...[
-                        FormRow(
-                          label: l10n.addonsInstallTarget,
-                          field: FormDropdown<String>(
-                            value: profileId,
-                            items: [
-                              for (final profile in profiles)
-                                DropdownMenuItem(value: profile.id, child: Text(profile.name)),
-                            ],
-                            onChanged: installing
-                                ? null
-                                : (value) => setState(() => _profileId = value),
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            if (installedInSelected)
-                              if (pinned)
-                                CompactBadge(icon: Icons.push_pin, label: l10n.addonsPinned)
-                              else if (updateAvailable)
-                                FilledButton.icon(
-                                  onPressed: installing
-                                      ? null
-                                      : () => _update(currentAddon, selectedRef, profileId!),
-                                  icon: const Icon(Icons.upgrade_outlined),
-                                  label: Text(l10n.addonsUpdate),
-                                )
-                              else
-                                CompactBadge(
-                                  label: l10n.addonsInstalledBadge,
-                                  tone: CompactBadgeTone.success,
-                                )
-                            else
-                              FilledButton.icon(
-                                onPressed: canInstall
-                                    ? () => _install(currentAddon, selectedRef, profileId!)
-                                    : null,
-                                icon: installing
-                                    ? const SizedBox(
-                                        width: 16,
-                                        height: 16,
-                                        child: CircularProgressIndicator(strokeWidth: 2),
-                                      )
-                                    : const Icon(Icons.download_outlined),
-                                label: Text(l10n.addonsInstall),
-                              ),
-                            if (installedInSelected) ...[
-                              const SizedBox(width: 8),
-                              OutlinedButton.icon(
-                                onPressed: installing
-                                    ? null
-                                    : () => _remove(currentAddon, profileId!),
-                                icon: const Icon(Icons.delete_outline),
-                                label: Text(l10n.addonsRemove),
-                              ),
-                            ],
-                          ],
-                        ),
-                        if (installedInSelected && updateAvailable) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            l10n.addonsUpdateAvailable,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                        if (installError != null) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            '${l10n.addonsInstallFailed}: $installError',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        ],
-                        if (requirementsError != null) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            '${l10n.addonsRequirementsFailed}: $requirementsError',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ],
-                  ),
                 ),
               ),
             ],
@@ -680,23 +681,26 @@ class _AddonDetailViewState extends State<AddonDetailView> {
 }
 
 class _DetailHeader extends StatelessWidget {
-  const _DetailHeader({required this.title, required this.onBack});
+  const _DetailHeader({required this.title, required this.onBack, this.icon});
 
   final String title;
-  final VoidCallback onBack;
+  final Widget? icon;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
+      padding: EdgeInsets.fromLTRB(onBack == null ? 20 : 8, 12, 16, 8),
       child: Row(
         children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back),
-            tooltip: l10n.addonsBack,
-            onPressed: onBack,
-          ),
+          if (onBack != null)
+            IconButton(
+              icon: const Icon(Icons.arrow_back),
+              tooltip: l10n.addonsBack,
+              onPressed: onBack,
+            ),
+          if (icon != null) ...[?icon, const SizedBox(width: 12)],
           Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
         ],
       ),
@@ -704,8 +708,8 @@ class _DetailHeader extends StatelessWidget {
   }
 }
 
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.title, required this.rows, this.trailing});
+class _InfoSection extends StatelessWidget {
+  const _InfoSection({required this.title, required this.rows, this.trailing});
 
   final String title;
   final List<_InfoRow> rows;
@@ -713,20 +717,14 @@ class _InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            for (final row in rows) row,
-            ?trailing,
-          ],
-        ),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        for (final row in rows) row,
+        ?trailing,
+      ],
     );
   }
 }
@@ -741,7 +739,7 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

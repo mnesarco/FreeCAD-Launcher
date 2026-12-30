@@ -22,13 +22,16 @@ class UpdatesStatusChip extends SignalWidget {
     return TextButton.icon(
       onPressed: () => showUpdatesSummarySheet(context),
       style: TextButton.styleFrom(
-        visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        iconSize: 14,
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        iconSize: 16,
         foregroundColor: AppStatusColors.of(context).info,
       ),
       icon: const Icon(Icons.system_update_alt),
-      label: Text(l10n.updatesBadge(count), style: theme.textTheme.labelSmall),
+      label: Text(
+        l10n.updatesBadge(count),
+        style: theme.textTheme.bodySmall?.copyWith(color: AppStatusColors.of(context).info),
+      ),
     );
   }
 }

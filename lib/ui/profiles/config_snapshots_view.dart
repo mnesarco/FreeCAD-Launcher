@@ -43,39 +43,32 @@ class _ProfileConfigTabState extends State<ProfileConfigTab> {
     final l10n = AppLocalizations.of(context);
     final services = AppScope.of(context);
     final paths = services.paths.profilePaths(widget.profileId);
-    final snapshots =
-        services.profiles.configSnapshots.value[widget.profileId] ?? const [];
+    final snapshots = services.profiles.configSnapshots.value[widget.profileId] ?? const [];
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       children: [
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.profilesPaths, style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: 8),
-                _PathRow(label: l10n.profilesProfileHome, value: paths.root),
-                _PathRow(label: 'user.cfg', value: _fileStatus(paths.userCfg, l10n)),
-                _PathRow(label: 'system.cfg', value: _fileStatus(paths.systemCfg, l10n)),
-                _PathRow(label: 'backups', value: paths.backups),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: OutlinedButton.icon(
-                    onPressed: () => unawaited(_openFolder(context, paths.root)),
-                    icon: const Icon(Icons.folder_open_outlined),
-                    label: Text(l10n.profilesConfigOpenFolder),
-                  ),
-                ),
-              ],
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.profilesPaths, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            _PathRow(label: l10n.profilesProfileHome, value: paths.root),
+            _PathRow(label: 'user.cfg', value: _fileStatus(paths.userCfg, l10n)),
+            _PathRow(label: 'system.cfg', value: _fileStatus(paths.systemCfg, l10n)),
+            _PathRow(label: 'backups', value: paths.backups),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: () => unawaited(_openFolder(context, paths.root)),
+                icon: const Icon(Icons.folder_open_outlined),
+                label: Text(l10n.profilesConfigOpenFolder),
+              ),
             ),
-          ),
+          ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 20),
         Row(
           children: [
             FilledButton.icon(
@@ -85,8 +78,8 @@ class _ProfileConfigTabState extends State<ProfileConfigTab> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        _SnapshotsCard(profileId: widget.profileId, snapshots: snapshots),
+        const SizedBox(height: 20),
+        _SnapshotsSection(profileId: widget.profileId, snapshots: snapshots),
       ],
     );
   }
@@ -106,9 +99,8 @@ class _ProfileConfigTabState extends State<ProfileConfigTab> {
           ),
         ),
       ),
-      (error) => messenger.showSnackBar(
-        SnackBar(content: Text('${l10n.profilesConfigFailed}: $error')),
-      ),
+      (error) =>
+          messenger.showSnackBar(SnackBar(content: Text('${l10n.profilesConfigFailed}: $error'))),
     );
   }
 
@@ -118,9 +110,7 @@ class _ProfileConfigTabState extends State<ProfileConfigTab> {
     try {
       await AppScope.of(context).fileActions.openDirectory(path);
     } on Object catch (error) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('${l10n.profilesConfigOpenFailed}: $error')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('${l10n.profilesConfigOpenFailed}: $error')));
     }
   }
 
@@ -163,11 +153,10 @@ class _ProfileBackupsTabState extends State<ProfileBackupsTab> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final services = AppScope.of(context);
-    final snapshots =
-        services.profiles.configSnapshots.value[widget.profileId] ?? const [];
+    final snapshots = services.profiles.configSnapshots.value[widget.profileId] ?? const [];
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       children: [
         Row(
           children: [
@@ -184,8 +173,8 @@ class _ProfileBackupsTabState extends State<ProfileBackupsTab> {
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        _SnapshotsCard(profileId: widget.profileId, snapshots: snapshots),
+        const SizedBox(height: 20),
+        _SnapshotsSection(profileId: widget.profileId, snapshots: snapshots),
       ],
     );
   }
@@ -196,16 +185,12 @@ class _ProfileBackupsTabState extends State<ProfileBackupsTab> {
     if (profile == null || !context.mounted) {
       return;
     }
-    await exportProfileManifest(
-      context,
-      profileId: profile.id,
-      profileName: profile.name,
-    );
+    await exportProfileManifest(context, profileId: profile.id, profileName: profile.name);
   }
 }
 
-class _SnapshotsCard extends StatelessWidget {
-  const _SnapshotsCard({required this.profileId, required this.snapshots});
+class _SnapshotsSection extends StatelessWidget {
+  const _SnapshotsSection({required this.profileId, required this.snapshots});
 
   final String profileId;
   final List<ConfigSnapshot> snapshots;
@@ -214,45 +199,37 @@ class _SnapshotsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(l10n.profilesConfigSnapshots, style: theme.textTheme.titleSmall),
-            const SizedBox(height: 8),
-            if (snapshots.isEmpty)
-              Text(l10n.profilesConfigSnapshotsEmpty, style: theme.textTheme.bodySmall)
-            else
-              for (final snapshot in snapshots)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  leading: const Icon(Icons.history),
-                  title: Text(_formatDate(snapshot.createdAt)),
-                  subtitle: Text(
-                    '${snapshot.files.join(', ')}  ·  ${formatBytes(snapshot.sizeBytes)}',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.profilesConfigSnapshots, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        if (snapshots.isEmpty)
+          Text(l10n.profilesConfigSnapshotsEmpty, style: theme.textTheme.bodySmall)
+        else
+          for (final snapshot in snapshots)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: const Icon(Icons.history),
+              title: Text(_formatDate(snapshot.createdAt)),
+              subtitle: Text('${snapshot.files.join(', ')}  ·  ${formatBytes(snapshot.sizeBytes)}'),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FilledButton.tonal(
+                    onPressed: () => _restore(context, snapshot),
+                    child: Text(l10n.profilesConfigRestore),
                   ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      FilledButton.tonal(
-                        onPressed: () => _restore(context, snapshot),
-                        child: Text(l10n.profilesConfigRestore),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline),
-                        tooltip: l10n.profilesConfigDeleteSnapshot,
-                        onPressed: () => _delete(context, snapshot),
-                      ),
-                    ],
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    tooltip: l10n.profilesConfigDeleteSnapshot,
+                    onPressed: () => _delete(context, snapshot),
                   ),
-                ),
-          ],
-        ),
-      ),
+                ],
+              ),
+            ),
+      ],
     );
   }
 
@@ -282,12 +259,9 @@ class _SnapshotsCard extends StatelessWidget {
     }
     final result = await services.profiles.restoreConfigSnapshot(profileId, snapshot);
     result.fold(
-      (_) => messenger.showSnackBar(
-        SnackBar(content: Text(l10n.profilesConfigRestored)),
-      ),
-      (error) => messenger.showSnackBar(
-        SnackBar(content: Text('${l10n.profilesConfigFailed}: $error')),
-      ),
+      (_) => messenger.showSnackBar(SnackBar(content: Text(l10n.profilesConfigRestored))),
+      (error) =>
+          messenger.showSnackBar(SnackBar(content: Text('${l10n.profilesConfigFailed}: $error'))),
     );
   }
 
@@ -317,12 +291,9 @@ class _SnapshotsCard extends StatelessWidget {
     }
     final result = await services.profiles.deleteConfigSnapshot(profileId, snapshot);
     result.fold(
-      (_) => messenger.showSnackBar(
-        SnackBar(content: Text(l10n.profilesConfigSnapshotDeleted)),
-      ),
-      (error) => messenger.showSnackBar(
-        SnackBar(content: Text('${l10n.profilesConfigFailed}: $error')),
-      ),
+      (_) => messenger.showSnackBar(SnackBar(content: Text(l10n.profilesConfigSnapshotDeleted))),
+      (error) =>
+          messenger.showSnackBar(SnackBar(content: Text('${l10n.profilesConfigFailed}: $error'))),
     );
   }
 
@@ -352,9 +323,7 @@ class _PathRow extends StatelessWidget {
             width: 120,
             child: Text(
               label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
           Expanded(child: SelectableText(value, style: theme.textTheme.bodySmall)),

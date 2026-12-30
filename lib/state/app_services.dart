@@ -17,6 +17,7 @@ import 'package:freecad_launcher/core/errors.dart';
 import 'package:freecad_launcher/core/result.dart';
 import 'package:freecad_launcher/data/repositories/profiles_repository.dart';
 import 'package:freecad_launcher/domain/addons/addon_dependencies.dart';
+import 'package:freecad_launcher/domain/addons/addon_source.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
 import 'package:freecad_launcher/platform/addon_installer.dart';
 import 'package:freecad_launcher/platform/build_installer.dart';
@@ -271,6 +272,16 @@ class AppServices {
           branchRef: branchRef,
           profileId: profileId,
           selection: selection,
+        ),
+    installCustom:
+        ({
+          required CustomAddon addon,
+          required String profileId,
+          AddonDependencySelection? selection,
+        }) => addons.installCustom(
+          addon: addon,
+          profileId: profileId,
+          onDependencies: selection == null ? null : (_) async => selection,
         ),
     update: ({required String addonId, required String branchRef, required String profileId}) =>
         addons.update(addonId: addonId, branchRef: branchRef, profileId: profileId),

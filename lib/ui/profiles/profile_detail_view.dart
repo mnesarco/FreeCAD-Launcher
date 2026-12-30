@@ -11,33 +11,33 @@ import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/domain/addons/addon.dart';
 import 'package:freecad_launcher/domain/addons/addon_dependencies.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
+import 'package:freecad_launcher/domain/profiles/macro_paths.dart';
 import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
 import 'package:freecad_launcher/l10n/gen/app_localizations.dart';
 import 'package:freecad_launcher/state/app_services.dart';
+import 'package:freecad_launcher/ui/addons/add_addon_button.dart';
 import 'package:freecad_launcher/ui/addons/addon_icon.dart';
 import 'package:freecad_launcher/ui/addons/addon_install_flow.dart';
 import 'package:freecad_launcher/ui/addons/addon_picker_dialog.dart';
 import 'package:freecad_launcher/ui/addons/addon_remove_flow.dart';
+import 'package:freecad_launcher/ui/addons/custom_addon_form.dart';
 import 'package:freecad_launcher/ui/macros/installed_macros.dart';
+import 'package:freecad_launcher/ui/macros/macro_paths_dialog.dart';
 import 'package:freecad_launcher/ui/profiles/config_snapshots_view.dart';
 import 'package:freecad_launcher/ui/profiles/launch_command_dialog.dart';
 import 'package:freecad_launcher/ui/profiles/profile_actions.dart';
 import 'package:freecad_launcher/ui/profiles/profile_dialogs.dart';
-import 'package:freecad_launcher/ui/profiles/profile_icon_data.dart';
+import 'package:freecad_launcher/ui/profiles/profile_icon_tile.dart';
 import 'package:freecad_launcher/ui/theme/profile_palette_theme.dart';
 import 'package:freecad_launcher/ui/widgets/compact_badge.dart';
 import 'package:freecad_launcher/ui/widgets/empty_state.dart';
 import 'package:freecad_launcher/ui/widgets/form_row.dart';
 
 class ProfileDetailView extends SignalWidget {
-  const ProfileDetailView({
-    super.key,
-    required this.profileId,
-    required this.onBack,
-  });
+  const ProfileDetailView({super.key, required this.profileId, required this.onBack});
 
   final String profileId;
-  final VoidCallback onBack;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -86,26 +86,18 @@ class ProfileDetailView extends SignalWidget {
         children: [
           _DetailHeader(
             title: current.name,
-            icon: profileIconOf(current.icon),
-            accentColor: profileColorScheme(
-              profileColorOf(current.iconColor),
-              Theme.of(context).brightness,
-            ).primary,
+            profile: current,
             onBack: onBack,
             running: running,
             onLaunch: () => launchProfile(context, current),
-            onShowCommand: () =>
-                showLaunchCommandDialog(context, profileId: current.id),
-            onOpenFolder: () =>
-                unawaited(openProfileFolder(context, current.id)),
-            onEdit: () => showProfileFormDialog(
-              context,
-              controller: controller,
-              profile: current,
-            ),
+            onShowCommand: () => showLaunchCommandDialog(context, profileId: current.id),
+            onOpenFolder: () => unawaited(openProfileFolder(context, current.id)),
+            onEdit: () => showProfileFormDialog(context, controller: controller, profile: current),
           ),
           TabBar(
             isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             tabs: [
               Tab(text: l10n.profilesTabOverview),
               Tab(text: l10n.profilesTabAddons),
@@ -117,16 +109,23 @@ class ProfileDetailView extends SignalWidget {
           ),
           Expanded(
             child: TabBarView(
+              // Keyed: the tabs load their data once, when they are created.
               children: [
                 _OverviewTab(profile: current, buildInfo: build),
-                _ProfileAddonsTab(profileId: current.id),
-                _ProfilePythonTab(profileId: current.id),
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: InstalledMacrosList(profileId: current.id, showJobs: true),
+                _ProfileAddonsTab(key: ValueKey('addons-${current.id}'), profileId: current.id),
+                _ProfilePythonTab(key: ValueKey('python-${current.id}'), profileId: current.id),
+                InstalledMacrosList(
+                  key: ValueKey('macros-${current.id}'),
+                  profileId: current.id,
+                  showJobs: true,
+                  secondaryAction:
+                      build != null &&
+                          supportsMacroPaths(channel: build.channel, version: build.version)
+                      ? MacroPathsButton(profile: current)
+                      : null,
                 ),
-                ProfileConfigTab(profileId: current.id),
-                ProfileBackupsTab(profileId: current.id),
+                ProfileConfigTab(key: ValueKey('config-${current.id}'), profileId: current.id),
+                ProfileBackupsTab(key: ValueKey('backups-${current.id}'), profileId: current.id),
               ],
             ),
           ),
@@ -145,14 +144,12 @@ class _DetailHeader extends StatelessWidget {
     required this.onShowCommand,
     required this.onOpenFolder,
     required this.onEdit,
-    this.icon = Icons.workspaces,
-    this.accentColor,
+    this.profile,
   });
 
   final String title;
-  final IconData icon;
-  final Color? accentColor;
-  final VoidCallback onBack;
+  final Profile? profile;
+  final VoidCallback? onBack;
   final bool running;
   final VoidCallback? onLaunch;
   final VoidCallback? onShowCommand;
@@ -162,25 +159,30 @@ class _DetailHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final profile = this.profile;
+    final accent = profile == null
+        ? null
+        : profileColorScheme(profileColorOf(profile.iconColor), Theme.of(context).brightness);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
+      padding: EdgeInsets.fromLTRB(onBack == null ? 20 : 8, 12, 16, 8),
       child: Row(
         children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back),
-            tooltip: l10n.profilesBack,
-            onPressed: onBack,
-          ),
-          if (accentColor != null) ...[
-            Icon(icon, size: 20, color: accentColor),
-            const SizedBox(width: 8),
+          if (onBack != null)
+            IconButton(
+              icon: const Icon(Icons.arrow_back),
+              tooltip: l10n.profilesBack,
+              onPressed: onBack,
+            ),
+          if (profile != null) ...[
+            ProfileIconTile(profile: profile, size: 40),
+            const SizedBox(width: 12),
           ],
           Expanded(
             child: Text(
               title,
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(color: accentColor),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
           if (running) ...[
@@ -210,10 +212,17 @@ class _DetailHeader extends StatelessWidget {
               onPressed: onEdit,
             ),
           if (onLaunch != null)
-            FilledButton.icon(
-              onPressed: onLaunch,
-              icon: const Icon(Icons.play_arrow),
-              label: Text(l10n.profilesLaunch),
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: FilledButton.icon(
+                onPressed: onLaunch,
+                style: FilledButton.styleFrom(
+                  backgroundColor: accent?.primary,
+                  foregroundColor: accent?.onPrimary,
+                ),
+                icon: const Icon(Icons.play_arrow),
+                label: Text(l10n.profilesLaunch),
+              ),
             ),
         ],
       ),
@@ -235,24 +244,15 @@ class _OverviewTab extends SignalWidget {
     final launchLog = services.profiles.launchLogs.value[profile.id];
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       children: [
-        _InfoCard(
+        _InfoSection(
           title: l10n.profilesBuild,
           children: [
-            _InfoRow(
-              label: l10n.profilesBuild,
-              value: buildInfo?.displayLabel ?? '—',
-            ),
+            _InfoRow(label: l10n.profilesBuild, value: buildInfo?.displayLabel ?? '—'),
             if (buildInfo != null)
-              _InfoRow(
-                label: l10n.profilesChannel,
-                value: buildInfo!.channel.name,
-              ),
-            _InfoRow(
-              label: l10n.profilesPythonVersion,
-              value: profile.pythonVersion,
-            ),
+              _InfoRow(label: l10n.profilesChannel, value: buildInfo!.channel.name),
+            _InfoRow(label: l10n.profilesPythonVersion, value: profile.pythonVersion),
             if (buildInfo != null)
               _InfoRow(
                 label: l10n.profilesHealth,
@@ -264,15 +264,11 @@ class _OverviewTab extends SignalWidget {
               ),
           ],
         ),
-        const SizedBox(height: 12),
-        _InfoCard(
+        const SizedBox(height: 20),
+        _InfoSection(
           title: l10n.profilesPaths,
           children: [
-            _InfoRow(
-              label: l10n.profilesProfileHome,
-              value: paths.root,
-              selectable: true,
-            ),
+            _InfoRow(label: l10n.profilesProfileHome, value: paths.root, selectable: true),
             _InfoRow(label: 'Mod', value: paths.mod, selectable: true),
             _InfoRow(
               label: l10n.profilesTabPython,
@@ -281,23 +277,17 @@ class _OverviewTab extends SignalWidget {
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        _InfoCard(
+        const SizedBox(height: 20),
+        _InfoSection(
           title: l10n.profilesConfigFiles,
           children: [
-            _InfoRow(
-              label: 'user.cfg',
-              value: _fileStatus(paths.userCfg, l10n),
-            ),
-            _InfoRow(
-              label: 'system.cfg',
-              value: _fileStatus(paths.systemCfg, l10n),
-            ),
+            _InfoRow(label: 'user.cfg', value: _fileStatus(paths.userCfg, l10n)),
+            _InfoRow(label: 'system.cfg', value: _fileStatus(paths.systemCfg, l10n)),
           ],
         ),
         if (launchLog != null) ...[
-          const SizedBox(height: 12),
-          _InfoCard(
+          const SizedBox(height: 20),
+          _InfoSection(
             title: l10n.profilesRunning,
             children: [
               _InfoRow(
@@ -331,7 +321,7 @@ class _OverviewTab extends SignalWidget {
 }
 
 class _ProfileAddonsTab extends SignalStatefulWidget {
-  const _ProfileAddonsTab({required this.profileId});
+  const _ProfileAddonsTab({super.key, required this.profileId});
 
   final String profileId;
 
@@ -358,33 +348,31 @@ class _ProfileAddonsTabState extends State<_ProfileAddonsTab> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final controller = AppScope.of(context).profiles;
-    final installed = controller.installedAddons.value
-        .where((addon) => addon.profileId == widget.profileId)
-        .toList()
-      ..sort((a, b) => a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()));
+    final installed =
+        controller.installedAddons.value
+            .where((addon) => addon.profileId == widget.profileId)
+            .toList()
+          ..sort((a, b) => a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()));
     final outdatedIds = {
       for (final update in AppScope.of(context).updates.outdated.value)
         if (update.profileId == widget.profileId) update.addonId,
     };
     final catalogById = {
-      for (final addon in AppScope.of(context).addons.addons.value)
-        addon.id: addon,
+      for (final addon in AppScope.of(context).addons.addons.value) addon.id: addon,
     };
     final addonsController = AppScope.of(context).addons;
-    final disabledIds =
-        addonsController.disabledAddons.value[widget.profileId] ?? const <String>{};
+    final disabledIds = addonsController.disabledAddons.value[widget.profileId] ?? const <String>{};
 
-    final addAction = FilledButton.tonalIcon(
-      onPressed: () => _addAddon(context),
-      icon: const Icon(Icons.add),
-      label: Text(l10n.addonsAdd),
+    final addAction = AddAddonButton(
+      onCatalog: () => _addAddon(context),
+      onCustom: () => _addCustomAddon(context),
     );
 
     return Column(
       children: [
         if (installed.isNotEmpty) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            padding: const EdgeInsets.fromLTRB(20, 12, 16, 0),
             child: Row(children: [const Spacer(), addAction]),
           ),
           const SizedBox(height: 8),
@@ -397,8 +385,9 @@ class _ProfileAddonsTabState extends State<_ProfileAddonsTab> {
                   message: l10n.addonsEmptyMessage,
                   action: addAction,
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                  separatorBuilder: (context, index) => const Divider(),
                   itemCount: installed.length,
                   itemBuilder: (context, index) {
                     final addon = installed[index];
@@ -412,81 +401,63 @@ class _ProfileAddonsTabState extends State<_ProfileAddonsTab> {
                     final requirementsError = addonsController
                         .requirementsErrors
                         .value[requirementErrorKey(widget.profileId, addon.addonId)];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: AddonIcon(
-                          base64Data: catalogById[addon.addonId]
-                              ?.primaryBranch
-                              .metadata
-                              ?.iconBase64,
-                          size: 40,
-                        ),
-                        title: Text(
-                          addon.displayName,
-                          style: disabled
-                              ? TextStyle(color: Theme.of(context).disabledColor)
-                              : null,
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(subtitle),
-                            if (requirementsError != null) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                '${l10n.addonsRequirementsFailed}: $requirementsError',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: Theme.of(context).colorScheme.error,
-                                ),
+                    return ListTile(
+                      leading: AddonIcon(
+                        base64Data: catalogById[addon.addonId]?.primaryBranch.metadata?.iconBase64,
+                        size: 40,
+                      ),
+                      title: Text(
+                        addon.displayName,
+                        style: disabled ? TextStyle(color: Theme.of(context).disabledColor) : null,
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(subtitle),
+                          if (requirementsError != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              '${l10n.addonsRequirementsFailed}: $requirementsError',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context).colorScheme.error,
                               ),
-                            ],
-                          ],
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (outdatedIds.contains(addon.addonId))
-                              CompactBadge(
-                                label: l10n.addonsUpdateBadge,
-                                tone: CompactBadgeTone.info,
-                              ),
-                            if (pinned)
-                              CompactBadge(
-                                icon: Icons.push_pin,
-                                label: l10n.addonsPinned,
-                              ),
-                            if (disabled)
-                              CompactBadge(
-                                icon: Icons.visibility_off_outlined,
-                                label: l10n.addonsDisabledBadge,
-                              ),
-                            IconButton(
-                              tooltip: pinned ? l10n.addonsUnpin : l10n.addonsPin,
-                              icon: Icon(
-                                pinned ? Icons.push_pin : Icons.push_pin_outlined,
-                              ),
-                              onPressed: () => _togglePin(context, addon),
-                            ),
-                            Tooltip(
-                              message: disabled
-                                  ? l10n.addonsEnable
-                                  : l10n.addonsDisable,
-                              child: Switch(
-                                value: !disabled,
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
-                                onChanged: (_) =>
-                                    _toggleDisabled(context, addon, disabled),
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline),
-                              tooltip: l10n.addonsRemove,
-                              onPressed: () => _remove(context, addon),
                             ),
                           ],
-                        ),
+                        ],
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (outdatedIds.contains(addon.addonId))
+                            CompactBadge(
+                              label: l10n.addonsUpdateBadge,
+                              tone: CompactBadgeTone.info,
+                            ),
+                          if (pinned) CompactBadge(icon: Icons.push_pin, label: l10n.addonsPinned),
+                          if (disabled)
+                            CompactBadge(
+                              icon: Icons.visibility_off_outlined,
+                              label: l10n.addonsDisabledBadge,
+                            ),
+                          IconButton(
+                            tooltip: pinned ? l10n.addonsUnpin : l10n.addonsPin,
+                            icon: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined),
+                            onPressed: () => _togglePin(context, addon),
+                          ),
+                          Tooltip(
+                            message: disabled ? l10n.addonsEnable : l10n.addonsDisable,
+                            child: Switch(
+                              value: !disabled,
+                              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              onChanged: (_) => _toggleDisabled(context, addon, disabled),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            tooltip: l10n.addonsRemove,
+                            onPressed: () => _remove(context, addon),
+                          ),
+                        ],
                       ),
                     );
                   },
@@ -524,11 +495,26 @@ class _ProfileAddonsTabState extends State<_ProfileAddonsTab> {
     );
   }
 
-  Future<void> _toggleDisabled(
-    BuildContext context,
-    InstalledAddon addon,
-    bool disabled,
-  ) async {
+  Future<void> _addCustomAddon(BuildContext context) async {
+    final profile = AppScope.of(
+      context,
+    ).profiles.profiles.value.firstWhere((profile) => profile.id == widget.profileId);
+    final l10n = AppLocalizations.of(context);
+    final addons = AppScope.of(context).addons;
+    final addon = await showCustomAddonDialog(
+      context,
+      targetName: profile.name,
+      validate: (addonId) => addons.isInstalledIn(profile.id, addonId)
+          ? l10n.addonsCustomAlreadyInstalled(addonId)
+          : null,
+    );
+    if (addon == null || !context.mounted) {
+      return;
+    }
+    await installCustomAddonIntoProfile(context, addon: addon, profileId: profile.id);
+  }
+
+  Future<void> _toggleDisabled(BuildContext context, InstalledAddon addon, bool disabled) async {
     final l10n = AppLocalizations.of(context);
     final controller = AppScope.of(context).addons;
     final result = await controller.setAddonDisabled(
@@ -540,9 +526,7 @@ class _ProfileAddonsTabState extends State<_ProfileAddonsTab> {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${l10n.addonsToggleDisabledFailed}: ${result.errorOrNull}'),
-      ),
+      SnackBar(content: Text('${l10n.addonsToggleDisabledFailed}: ${result.errorOrNull}')),
     );
   }
 
@@ -550,20 +534,14 @@ class _ProfileAddonsTabState extends State<_ProfileAddonsTab> {
     final l10n = AppLocalizations.of(context);
     final controller = AppScope.of(context).addons;
     final result = addon.pinnedAt == null
-        ? await controller.pin(
-            addonId: addon.addonId,
-            profileId: addon.profileId,
-          )
-        : await controller.unpin(
-            addonId: addon.addonId,
-            profileId: addon.profileId,
-          );
+        ? await controller.pin(addonId: addon.addonId, profileId: addon.profileId)
+        : await controller.unpin(addonId: addon.addonId, profileId: addon.profileId);
     if (!context.mounted || result.isOk) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${l10n.addonsPinFailed}: ${result.errorOrNull}')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('${l10n.addonsPinFailed}: ${result.errorOrNull}')));
   }
 
   Future<void> _remove(BuildContext context, InstalledAddon addon) {
@@ -577,7 +555,7 @@ class _ProfileAddonsTabState extends State<_ProfileAddonsTab> {
 }
 
 class _ProfilePythonTab extends SignalStatefulWidget {
-  const _ProfilePythonTab({required this.profileId});
+  const _ProfilePythonTab({super.key, required this.profileId});
 
   final String profileId;
 
@@ -601,26 +579,25 @@ class _ProfilePythonTabState extends State<_ProfilePythonTab> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final controller = AppScope.of(context).python;
-    final installed = controller.packages.value
-        .where((package) => package.profileId == widget.profileId)
-        .toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final installed =
+        controller.packages.value.where((package) => package.profileId == widget.profileId).toList()
+          ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     final installing = controller.installing.value.contains(widget.profileId);
     final error = controller.errors.value[widget.profileId];
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          padding: const EdgeInsets.fromLTRB(20, 12, 16, 0),
           child: Row(
             children: [
               if (error != null)
                 Expanded(
                   child: Text(
                     '${l10n.pythonInstallFailed}: $error',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error),
                   ),
                 )
               else
@@ -647,27 +624,24 @@ class _ProfilePythonTabState extends State<_ProfilePythonTab> {
                   title: l10n.pythonEmptyTitle,
                   message: l10n.pythonEmptyMessage,
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                  separatorBuilder: (context, index) => const Divider(),
                   itemCount: installed.length,
                   itemBuilder: (context, index) {
                     final package = installed[index];
                     final subtitle = [
-                      if ((package.version ?? '').isNotEmpty)
-                        'v${package.version}',
+                      if ((package.version ?? '').isNotEmpty) 'v${package.version}',
                       '${l10n.pythonSource}: ${package.source}',
                     ].join('  ·  ');
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: const Icon(Icons.terminal_outlined),
-                        title: Text(package.name),
-                        subtitle: Text(subtitle),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          tooltip: l10n.pythonRemove,
-                          onPressed: () => _uninstall(context, package.name),
-                        ),
+                    return ListTile(
+                      leading: const Icon(Icons.terminal_outlined),
+                      title: Text(package.name),
+                      subtitle: Text(subtitle),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        tooltip: l10n.pythonRemove,
+                        onPressed: () => _uninstall(context, package.name),
                       ),
                     );
                   },
@@ -688,20 +662,14 @@ class _ProfilePythonTabState extends State<_ProfilePythonTab> {
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
-    final result = await controller.install(
-      profileId: widget.profileId,
-      specText: specText,
-    );
+    final result = await controller.install(profileId: widget.profileId, specText: specText);
     if (!context.mounted) {
       return;
     }
     result.fold(
-      (_) => messenger.showSnackBar(
-        SnackBar(content: Text(l10n.pythonInstalledMessage)),
-      ),
-      (failure) => messenger.showSnackBar(
-        SnackBar(content: Text('${l10n.pythonInstallFailed}: $failure')),
-      ),
+      (_) => messenger.showSnackBar(SnackBar(content: Text(l10n.pythonInstalledMessage))),
+      (failure) =>
+          messenger.showSnackBar(SnackBar(content: Text('${l10n.pythonInstallFailed}: $failure'))),
     );
   }
 
@@ -737,12 +705,9 @@ class _ProfilePythonTabState extends State<_ProfilePythonTab> {
       return;
     }
     result.fold(
-      (_) => messenger.showSnackBar(
-        SnackBar(content: Text(l10n.pythonRemovedMessage)),
-      ),
-      (error) => messenger.showSnackBar(
-        SnackBar(content: Text('${l10n.pythonRemoveFailed}: $error')),
-      ),
+      (_) => messenger.showSnackBar(SnackBar(content: Text(l10n.pythonRemovedMessage))),
+      (error) =>
+          messenger.showSnackBar(SnackBar(content: Text('${l10n.pythonRemoveFailed}: $error'))),
     );
   }
 }
@@ -785,10 +750,7 @@ class _PythonInstallDialogState extends State<_PythonInstallDialog> {
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.versionsCancel),
-        ),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.versionsCancel)),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_controller.text),
           child: Text(l10n.pythonInstall),
@@ -798,27 +760,21 @@ class _PythonInstallDialogState extends State<_PythonInstallDialog> {
   }
 }
 
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.title, required this.children});
+class _InfoSection extends StatelessWidget {
+  const _InfoSection({required this.title, required this.children});
 
   final String title;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            ...children,
-          ],
-        ),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 6),
+        ...children,
+      ],
     );
   }
 }
@@ -843,7 +799,7 @@ class _InfoRow extends StatelessWidget {
     final theme = Theme.of(context);
     final onTap = this.onTap;
     final row = Padding(
-      padding: EdgeInsets.symmetric(vertical: onTap == null ? 2 : 6),
+      padding: EdgeInsets.symmetric(vertical: onTap == null ? 3 : 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -851,9 +807,7 @@ class _InfoRow extends StatelessWidget {
             width: 120,
             child: Text(
               label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
           Expanded(
@@ -878,11 +832,7 @@ class _InfoRow extends StatelessWidget {
     }
     return Tooltip(
       message: tooltip ?? value,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
-        child: row,
-      ),
+      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(4), child: row),
     );
   }
 }

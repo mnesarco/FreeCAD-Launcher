@@ -78,6 +78,7 @@ class FreeCadRuntime {
     required ProfilePaths paths,
     List<String> userArguments = const [],
     Map<String, String> profileEnvironment = const {},
+    List<String> macroPaths = const [],
   }) async {
     final appImageExtractAndRun =
         kind == BuildKind.appimage &&
@@ -92,6 +93,7 @@ class FreeCadRuntime {
       userArguments: userArguments,
       appImageExtractAndRun: appImageExtractAndRun,
       profileEnvironment: profileEnvironment,
+      macroPaths: macroPaths,
     );
   }
 

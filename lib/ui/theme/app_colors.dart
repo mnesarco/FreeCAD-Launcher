@@ -40,9 +40,9 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
     info: Color(0xFF0B5FA5),
     infoContainer: Color(0xFFD2E7FB),
     onInfoContainer: Color(0xFF0A3A63),
-    running: Color(0xFFB93A43),
-    runningContainer: Color(0xFFFFE0E1),
-    onRunningContainer: Color(0xFF7A1218),
+    running: Color(0xFF1B6E3C),
+    runningContainer: Color(0xFFD3EFDF),
+    onRunningContainer: Color(0xFF0B3D22),
   );
 
   static const dark = AppStatusColors(
@@ -55,9 +55,9 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
     info: Color(0xFF8CC6FF),
     infoContainer: Color(0xFF123C61),
     onInfoContainer: Color(0xFFC4E1FF),
-    running: Color(0xFFFF8A8E),
-    runningContainer: Color(0xFF63202A),
-    onRunningContainer: Color(0xFFFFD9DB),
+    running: Color(0xFF7BD3A0),
+    runningContainer: Color(0xFF17402A),
+    onRunningContainer: Color(0xFFB9EFCD),
   );
 
   static AppStatusColors of(BuildContext context) =>

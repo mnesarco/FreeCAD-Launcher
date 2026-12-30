@@ -54,8 +54,7 @@ Addon _addon(
     id: id,
     branches: [
       branch('master', 'master'),
-      for (final (gitRef, displayName) in extraBranches)
-        branch(gitRef, displayName),
+      for (final (gitRef, displayName) in extraBranches) branch(gitRef, displayName),
     ],
   );
 }
@@ -161,6 +160,62 @@ void main() {
     expect(find.text('Create a profile first to install addons.'), findsOneWidget);
   });
 
+  testWidgets('shows the catalog next to the selected addon on wide windows', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await pumpAddons(tester);
+
+    expect(find.byType(AddonDetailView), findsOneWidget);
+    expect(tester.widget<AddonDetailView>(find.byType(AddonDetailView)).addonId, 'A2plus');
+    expect(find.byTooltip('Back'), findsNothing);
+
+    await tester.tap(find.text('MacroTool'));
+    await settle(tester);
+
+    expect(tester.widget<AddonDetailView>(find.byType(AddonDetailView)).addonId, 'MacroTool');
+    expect(find.text('A2plus'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('resizing across the layout limit keeps the custom form', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await pumpAddons(tester);
+    await tester.tap(find.text('Custom'));
+    await settle(tester);
+    const url = 'https://github.com/owner/MyAddon';
+    await tester.enterText(find.byType(TextField).first, url);
+
+    for (final width in [700.0, 1200.0]) {
+      tester.view.physicalSize = Size(width, 800);
+      await settle(tester);
+      expect(find.text(url), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('another addon opens at the top of its detail', (tester) async {
+    tester.view.physicalSize = const Size(1200, 400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await pumpAddons(tester);
+    ScrollPosition position() => tester
+        .state<ScrollableState>(
+          find
+              .descendant(of: find.byType(AddonDetailView), matching: find.byType(Scrollable))
+              .first,
+        )
+        .position;
+    position().jumpTo(position().maxScrollExtent);
+    expect(position().pixels, greaterThan(0));
+
+    await tester.tap(find.text('MacroTool'));
+    await settle(tester);
+    expect(position().pixels, 0);
+  });
+
   testWidgets('selecting a branch updates the radio group immediately', (tester) async {
     await db.buildsDao.save(sampleBuild());
     await db.profilesDao.save(sampleProfile());
@@ -239,13 +294,6 @@ void main() {
       await tester.tap(find.text('A2plus'));
       await settle(tester);
 
-      await tester.scrollUntilVisible(
-        find.text('Branches'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await settle(tester);
-
       expect(find.text('Update'), findsOneWidget);
       expect(find.text('Remove'), findsOneWidget);
       expect(find.text('A newer version is available in the catalog.'), findsOneWidget);
@@ -254,10 +302,7 @@ void main() {
 
   testWidgets('multi-select filter menu toggles several filters', (tester) async {
     Future<void> tapMenuItem(String label) async {
-      final item = find.ancestor(
-        of: find.text(label),
-        matching: find.byType(MenuItemButton),
-      );
+      final item = find.ancestor(of: find.text(label), matching: find.byType(MenuItemButton));
       await tester.tap(item.hitTestable().first);
       await settle(tester);
     }

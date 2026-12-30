@@ -32,16 +32,29 @@ class CompactBadge extends StatelessWidget {
       CompactBadgeTone.running => (status.runningContainer, status.onRunningContainer),
     };
 
-    return Chip(
-      avatar: icon == null ? null : Icon(icon, size: 14, color: foreground),
-      label: Text(label),
-      labelStyle: theme.textTheme.labelSmall?.copyWith(color: foreground),
-      backgroundColor: background,
-      side: BorderSide(color: foreground.withValues(alpha: 0.22)),
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
-      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+    return Container(
+      constraints: const BoxConstraints(minHeight: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(4)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 13, color: foreground), const SizedBox(width: 4)],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: foreground,
+                fontSize: 12,
+                height: 1.2,
+                letterSpacing: 0.1,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

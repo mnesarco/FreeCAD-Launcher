@@ -1143,6 +1143,17 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _macroPathsMeta = const VerificationMeta(
+    'macroPaths',
+  );
+  @override
+  late final GeneratedColumn<String> macroPaths = GeneratedColumn<String>(
+    'macro_paths',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _buildIdMeta = const VerificationMeta(
     'buildId',
   );
@@ -1228,6 +1239,7 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     sortOrder,
     description,
     envVars,
+    macroPaths,
     buildId,
     pythonVersion,
     iconColor,
@@ -1280,6 +1292,12 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
       context.handle(
         _envVarsMeta,
         envVars.isAcceptableOrUnknown(data['env_vars']!, _envVarsMeta),
+      );
+    }
+    if (data.containsKey('macro_paths')) {
+      context.handle(
+        _macroPathsMeta,
+        macroPaths.isAcceptableOrUnknown(data['macro_paths']!, _macroPathsMeta),
       );
     }
     if (data.containsKey('build_id')) {
@@ -1367,6 +1385,10 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         DriftSqlType.string,
         data['${effectivePrefix}env_vars'],
       ),
+      macroPaths: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}macro_paths'],
+      ),
       buildId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}build_id'],
@@ -1412,6 +1434,9 @@ class Profile extends DataClass implements Insertable<Profile> {
 
   /// JSON object of user-defined environment variables (D-132).
   final String? envVars;
+
+  /// JSON list of extra macro folders passed to FreeCAD at launch (D-138).
+  final String? macroPaths;
   final String buildId;
   final String pythonVersion;
   final int? iconColor;
@@ -1427,6 +1452,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     required this.sortOrder,
     this.description,
     this.envVars,
+    this.macroPaths,
     required this.buildId,
     required this.pythonVersion,
     this.iconColor,
@@ -1446,6 +1472,9 @@ class Profile extends DataClass implements Insertable<Profile> {
     }
     if (!nullToAbsent || envVars != null) {
       map['env_vars'] = Variable<String>(envVars);
+    }
+    if (!nullToAbsent || macroPaths != null) {
+      map['macro_paths'] = Variable<String>(macroPaths);
     }
     map['build_id'] = Variable<String>(buildId);
     map['python_version'] = Variable<String>(pythonVersion);
@@ -1474,6 +1503,9 @@ class Profile extends DataClass implements Insertable<Profile> {
       envVars: envVars == null && nullToAbsent
           ? const Value.absent()
           : Value(envVars),
+      macroPaths: macroPaths == null && nullToAbsent
+          ? const Value.absent()
+          : Value(macroPaths),
       buildId: Value(buildId),
       pythonVersion: Value(pythonVersion),
       iconColor: iconColor == null && nullToAbsent
@@ -1499,6 +1531,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       description: serializer.fromJson<String?>(json['description']),
       envVars: serializer.fromJson<String?>(json['envVars']),
+      macroPaths: serializer.fromJson<String?>(json['macroPaths']),
       buildId: serializer.fromJson<String>(json['buildId']),
       pythonVersion: serializer.fromJson<String>(json['pythonVersion']),
       iconColor: serializer.fromJson<int?>(json['iconColor']),
@@ -1517,6 +1550,7 @@ class Profile extends DataClass implements Insertable<Profile> {
       'sortOrder': serializer.toJson<int>(sortOrder),
       'description': serializer.toJson<String?>(description),
       'envVars': serializer.toJson<String?>(envVars),
+      'macroPaths': serializer.toJson<String?>(macroPaths),
       'buildId': serializer.toJson<String>(buildId),
       'pythonVersion': serializer.toJson<String>(pythonVersion),
       'iconColor': serializer.toJson<int?>(iconColor),
@@ -1533,6 +1567,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     int? sortOrder,
     Value<String?> description = const Value.absent(),
     Value<String?> envVars = const Value.absent(),
+    Value<String?> macroPaths = const Value.absent(),
     String? buildId,
     String? pythonVersion,
     Value<int?> iconColor = const Value.absent(),
@@ -1546,6 +1581,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     sortOrder: sortOrder ?? this.sortOrder,
     description: description.present ? description.value : this.description,
     envVars: envVars.present ? envVars.value : this.envVars,
+    macroPaths: macroPaths.present ? macroPaths.value : this.macroPaths,
     buildId: buildId ?? this.buildId,
     pythonVersion: pythonVersion ?? this.pythonVersion,
     iconColor: iconColor.present ? iconColor.value : this.iconColor,
@@ -1563,6 +1599,9 @@ class Profile extends DataClass implements Insertable<Profile> {
           ? data.description.value
           : this.description,
       envVars: data.envVars.present ? data.envVars.value : this.envVars,
+      macroPaths: data.macroPaths.present
+          ? data.macroPaths.value
+          : this.macroPaths,
       buildId: data.buildId.present ? data.buildId.value : this.buildId,
       pythonVersion: data.pythonVersion.present
           ? data.pythonVersion.value
@@ -1585,6 +1624,7 @@ class Profile extends DataClass implements Insertable<Profile> {
           ..write('sortOrder: $sortOrder, ')
           ..write('description: $description, ')
           ..write('envVars: $envVars, ')
+          ..write('macroPaths: $macroPaths, ')
           ..write('buildId: $buildId, ')
           ..write('pythonVersion: $pythonVersion, ')
           ..write('iconColor: $iconColor, ')
@@ -1603,6 +1643,7 @@ class Profile extends DataClass implements Insertable<Profile> {
     sortOrder,
     description,
     envVars,
+    macroPaths,
     buildId,
     pythonVersion,
     iconColor,
@@ -1620,6 +1661,7 @@ class Profile extends DataClass implements Insertable<Profile> {
           other.sortOrder == this.sortOrder &&
           other.description == this.description &&
           other.envVars == this.envVars &&
+          other.macroPaths == this.macroPaths &&
           other.buildId == this.buildId &&
           other.pythonVersion == this.pythonVersion &&
           other.iconColor == this.iconColor &&
@@ -1635,6 +1677,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
   final Value<int> sortOrder;
   final Value<String?> description;
   final Value<String?> envVars;
+  final Value<String?> macroPaths;
   final Value<String> buildId;
   final Value<String> pythonVersion;
   final Value<int?> iconColor;
@@ -1649,6 +1692,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     this.sortOrder = const Value.absent(),
     this.description = const Value.absent(),
     this.envVars = const Value.absent(),
+    this.macroPaths = const Value.absent(),
     this.buildId = const Value.absent(),
     this.pythonVersion = const Value.absent(),
     this.iconColor = const Value.absent(),
@@ -1664,6 +1708,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     this.sortOrder = const Value.absent(),
     this.description = const Value.absent(),
     this.envVars = const Value.absent(),
+    this.macroPaths = const Value.absent(),
     required String buildId,
     required String pythonVersion,
     this.iconColor = const Value.absent(),
@@ -1684,6 +1729,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Expression<int>? sortOrder,
     Expression<String>? description,
     Expression<String>? envVars,
+    Expression<String>? macroPaths,
     Expression<String>? buildId,
     Expression<String>? pythonVersion,
     Expression<int>? iconColor,
@@ -1699,6 +1745,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (description != null) 'description': description,
       if (envVars != null) 'env_vars': envVars,
+      if (macroPaths != null) 'macro_paths': macroPaths,
       if (buildId != null) 'build_id': buildId,
       if (pythonVersion != null) 'python_version': pythonVersion,
       if (iconColor != null) 'icon_color': iconColor,
@@ -1716,6 +1763,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Value<int>? sortOrder,
     Value<String?>? description,
     Value<String?>? envVars,
+    Value<String?>? macroPaths,
     Value<String>? buildId,
     Value<String>? pythonVersion,
     Value<int?>? iconColor,
@@ -1731,6 +1779,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
       sortOrder: sortOrder ?? this.sortOrder,
       description: description ?? this.description,
       envVars: envVars ?? this.envVars,
+      macroPaths: macroPaths ?? this.macroPaths,
       buildId: buildId ?? this.buildId,
       pythonVersion: pythonVersion ?? this.pythonVersion,
       iconColor: iconColor ?? this.iconColor,
@@ -1759,6 +1808,9 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     }
     if (envVars.present) {
       map['env_vars'] = Variable<String>(envVars.value);
+    }
+    if (macroPaths.present) {
+      map['macro_paths'] = Variable<String>(macroPaths.value);
     }
     if (buildId.present) {
       map['build_id'] = Variable<String>(buildId.value);
@@ -1795,6 +1847,7 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
           ..write('sortOrder: $sortOrder, ')
           ..write('description: $description, ')
           ..write('envVars: $envVars, ')
+          ..write('macroPaths: $macroPaths, ')
           ..write('buildId: $buildId, ')
           ..write('pythonVersion: $pythonVersion, ')
           ..write('iconColor: $iconColor, ')
@@ -3515,8 +3568,47 @@ class $BundleItemsTable extends BundleItems
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
   @override
-  List<GeneratedColumn> get $columns => [bundleId, addonId, gitRef];
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('catalog'),
+  );
+  static const VerificationMeta _sourceUrlMeta = const VerificationMeta(
+    'sourceUrl',
+  );
+  @override
+  late final GeneratedColumn<String> sourceUrl = GeneratedColumn<String>(
+    'source_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourcePathMeta = const VerificationMeta(
+    'sourcePath',
+  );
+  @override
+  late final GeneratedColumn<String> sourcePath = GeneratedColumn<String>(
+    'source_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bundleId,
+    addonId,
+    gitRef,
+    source,
+    sourceUrl,
+    sourcePath,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3551,6 +3643,24 @@ class $BundleItemsTable extends BundleItems
         gitRef.isAcceptableOrUnknown(data['git_ref']!, _gitRefMeta),
       );
     }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    if (data.containsKey('source_url')) {
+      context.handle(
+        _sourceUrlMeta,
+        sourceUrl.isAcceptableOrUnknown(data['source_url']!, _sourceUrlMeta),
+      );
+    }
+    if (data.containsKey('source_path')) {
+      context.handle(
+        _sourcePathMeta,
+        sourcePath.isAcceptableOrUnknown(data['source_path']!, _sourcePathMeta),
+      );
+    }
     return context;
   }
 
@@ -3572,6 +3682,18 @@ class $BundleItemsTable extends BundleItems
         DriftSqlType.string,
         data['${effectivePrefix}git_ref'],
       ),
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      sourceUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_url'],
+      ),
+      sourcePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_path'],
+      ),
     );
   }
 
@@ -3585,10 +3707,16 @@ class BundleItem extends DataClass implements Insertable<BundleItem> {
   final String bundleId;
   final String addonId;
   final String? gitRef;
+  final String source;
+  final String? sourceUrl;
+  final String? sourcePath;
   const BundleItem({
     required this.bundleId,
     required this.addonId,
     this.gitRef,
+    required this.source,
+    this.sourceUrl,
+    this.sourcePath,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3597,6 +3725,13 @@ class BundleItem extends DataClass implements Insertable<BundleItem> {
     map['addon_id'] = Variable<String>(addonId);
     if (!nullToAbsent || gitRef != null) {
       map['git_ref'] = Variable<String>(gitRef);
+    }
+    map['source'] = Variable<String>(source);
+    if (!nullToAbsent || sourceUrl != null) {
+      map['source_url'] = Variable<String>(sourceUrl);
+    }
+    if (!nullToAbsent || sourcePath != null) {
+      map['source_path'] = Variable<String>(sourcePath);
     }
     return map;
   }
@@ -3608,6 +3743,13 @@ class BundleItem extends DataClass implements Insertable<BundleItem> {
       gitRef: gitRef == null && nullToAbsent
           ? const Value.absent()
           : Value(gitRef),
+      source: Value(source),
+      sourceUrl: sourceUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceUrl),
+      sourcePath: sourcePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourcePath),
     );
   }
 
@@ -3620,6 +3762,9 @@ class BundleItem extends DataClass implements Insertable<BundleItem> {
       bundleId: serializer.fromJson<String>(json['bundleId']),
       addonId: serializer.fromJson<String>(json['addonId']),
       gitRef: serializer.fromJson<String?>(json['gitRef']),
+      source: serializer.fromJson<String>(json['source']),
+      sourceUrl: serializer.fromJson<String?>(json['sourceUrl']),
+      sourcePath: serializer.fromJson<String?>(json['sourcePath']),
     );
   }
   @override
@@ -3629,6 +3774,9 @@ class BundleItem extends DataClass implements Insertable<BundleItem> {
       'bundleId': serializer.toJson<String>(bundleId),
       'addonId': serializer.toJson<String>(addonId),
       'gitRef': serializer.toJson<String?>(gitRef),
+      'source': serializer.toJson<String>(source),
+      'sourceUrl': serializer.toJson<String?>(sourceUrl),
+      'sourcePath': serializer.toJson<String?>(sourcePath),
     };
   }
 
@@ -3636,16 +3784,27 @@ class BundleItem extends DataClass implements Insertable<BundleItem> {
     String? bundleId,
     String? addonId,
     Value<String?> gitRef = const Value.absent(),
+    String? source,
+    Value<String?> sourceUrl = const Value.absent(),
+    Value<String?> sourcePath = const Value.absent(),
   }) => BundleItem(
     bundleId: bundleId ?? this.bundleId,
     addonId: addonId ?? this.addonId,
     gitRef: gitRef.present ? gitRef.value : this.gitRef,
+    source: source ?? this.source,
+    sourceUrl: sourceUrl.present ? sourceUrl.value : this.sourceUrl,
+    sourcePath: sourcePath.present ? sourcePath.value : this.sourcePath,
   );
   BundleItem copyWithCompanion(BundleItemsCompanion data) {
     return BundleItem(
       bundleId: data.bundleId.present ? data.bundleId.value : this.bundleId,
       addonId: data.addonId.present ? data.addonId.value : this.addonId,
       gitRef: data.gitRef.present ? data.gitRef.value : this.gitRef,
+      source: data.source.present ? data.source.value : this.source,
+      sourceUrl: data.sourceUrl.present ? data.sourceUrl.value : this.sourceUrl,
+      sourcePath: data.sourcePath.present
+          ? data.sourcePath.value
+          : this.sourcePath,
     );
   }
 
@@ -3654,37 +3813,53 @@ class BundleItem extends DataClass implements Insertable<BundleItem> {
     return (StringBuffer('BundleItem(')
           ..write('bundleId: $bundleId, ')
           ..write('addonId: $addonId, ')
-          ..write('gitRef: $gitRef')
+          ..write('gitRef: $gitRef, ')
+          ..write('source: $source, ')
+          ..write('sourceUrl: $sourceUrl, ')
+          ..write('sourcePath: $sourcePath')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(bundleId, addonId, gitRef);
+  int get hashCode =>
+      Object.hash(bundleId, addonId, gitRef, source, sourceUrl, sourcePath);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is BundleItem &&
           other.bundleId == this.bundleId &&
           other.addonId == this.addonId &&
-          other.gitRef == this.gitRef);
+          other.gitRef == this.gitRef &&
+          other.source == this.source &&
+          other.sourceUrl == this.sourceUrl &&
+          other.sourcePath == this.sourcePath);
 }
 
 class BundleItemsCompanion extends UpdateCompanion<BundleItem> {
   final Value<String> bundleId;
   final Value<String> addonId;
   final Value<String?> gitRef;
+  final Value<String> source;
+  final Value<String?> sourceUrl;
+  final Value<String?> sourcePath;
   final Value<int> rowid;
   const BundleItemsCompanion({
     this.bundleId = const Value.absent(),
     this.addonId = const Value.absent(),
     this.gitRef = const Value.absent(),
+    this.source = const Value.absent(),
+    this.sourceUrl = const Value.absent(),
+    this.sourcePath = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BundleItemsCompanion.insert({
     required String bundleId,
     required String addonId,
     this.gitRef = const Value.absent(),
+    this.source = const Value.absent(),
+    this.sourceUrl = const Value.absent(),
+    this.sourcePath = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : bundleId = Value(bundleId),
        addonId = Value(addonId);
@@ -3692,12 +3867,18 @@ class BundleItemsCompanion extends UpdateCompanion<BundleItem> {
     Expression<String>? bundleId,
     Expression<String>? addonId,
     Expression<String>? gitRef,
+    Expression<String>? source,
+    Expression<String>? sourceUrl,
+    Expression<String>? sourcePath,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (bundleId != null) 'bundle_id': bundleId,
       if (addonId != null) 'addon_id': addonId,
       if (gitRef != null) 'git_ref': gitRef,
+      if (source != null) 'source': source,
+      if (sourceUrl != null) 'source_url': sourceUrl,
+      if (sourcePath != null) 'source_path': sourcePath,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3706,12 +3887,18 @@ class BundleItemsCompanion extends UpdateCompanion<BundleItem> {
     Value<String>? bundleId,
     Value<String>? addonId,
     Value<String?>? gitRef,
+    Value<String>? source,
+    Value<String?>? sourceUrl,
+    Value<String?>? sourcePath,
     Value<int>? rowid,
   }) {
     return BundleItemsCompanion(
       bundleId: bundleId ?? this.bundleId,
       addonId: addonId ?? this.addonId,
       gitRef: gitRef ?? this.gitRef,
+      source: source ?? this.source,
+      sourceUrl: sourceUrl ?? this.sourceUrl,
+      sourcePath: sourcePath ?? this.sourcePath,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3728,6 +3915,15 @@ class BundleItemsCompanion extends UpdateCompanion<BundleItem> {
     if (gitRef.present) {
       map['git_ref'] = Variable<String>(gitRef.value);
     }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (sourceUrl.present) {
+      map['source_url'] = Variable<String>(sourceUrl.value);
+    }
+    if (sourcePath.present) {
+      map['source_path'] = Variable<String>(sourcePath.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3740,6 +3936,9 @@ class BundleItemsCompanion extends UpdateCompanion<BundleItem> {
           ..write('bundleId: $bundleId, ')
           ..write('addonId: $addonId, ')
           ..write('gitRef: $gitRef, ')
+          ..write('source: $source, ')
+          ..write('sourceUrl: $sourceUrl, ')
+          ..write('sourcePath: $sourcePath, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5673,6 +5872,7 @@ typedef $$ProfilesTableCreateCompanionBuilder =
       Value<int> sortOrder,
       Value<String?> description,
       Value<String?> envVars,
+      Value<String?> macroPaths,
       required String buildId,
       required String pythonVersion,
       Value<int?> iconColor,
@@ -5689,6 +5889,7 @@ typedef $$ProfilesTableUpdateCompanionBuilder =
       Value<int> sortOrder,
       Value<String?> description,
       Value<String?> envVars,
+      Value<String?> macroPaths,
       Value<String> buildId,
       Value<String> pythonVersion,
       Value<int?> iconColor,
@@ -5809,6 +6010,11 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<String> get envVars => $composableBuilder(
     column: $table.envVars,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get macroPaths => $composableBuilder(
+    column: $table.macroPaths,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5975,6 +6181,11 @@ class $$ProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get macroPaths => $composableBuilder(
+    column: $table.macroPaths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get pythonVersion => $composableBuilder(
     column: $table.pythonVersion,
     builder: (column) => ColumnOrderings(column),
@@ -6054,6 +6265,11 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<String> get envVars =>
       $composableBuilder(column: $table.envVars, builder: (column) => column);
+
+  GeneratedColumn<String> get macroPaths => $composableBuilder(
+    column: $table.macroPaths,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get pythonVersion => $composableBuilder(
     column: $table.pythonVersion,
@@ -6214,6 +6430,7 @@ class $$ProfilesTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> envVars = const Value.absent(),
+                Value<String?> macroPaths = const Value.absent(),
                 Value<String> buildId = const Value.absent(),
                 Value<String> pythonVersion = const Value.absent(),
                 Value<int?> iconColor = const Value.absent(),
@@ -6228,6 +6445,7 @@ class $$ProfilesTableTableManager
                 sortOrder: sortOrder,
                 description: description,
                 envVars: envVars,
+                macroPaths: macroPaths,
                 buildId: buildId,
                 pythonVersion: pythonVersion,
                 iconColor: iconColor,
@@ -6244,6 +6462,7 @@ class $$ProfilesTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String?> envVars = const Value.absent(),
+                Value<String?> macroPaths = const Value.absent(),
                 required String buildId,
                 required String pythonVersion,
                 Value<int?> iconColor = const Value.absent(),
@@ -6258,6 +6477,7 @@ class $$ProfilesTableTableManager
                 sortOrder: sortOrder,
                 description: description,
                 envVars: envVars,
+                macroPaths: macroPaths,
                 buildId: buildId,
                 pythonVersion: pythonVersion,
                 iconColor: iconColor,
@@ -7589,6 +7809,9 @@ typedef $$BundleItemsTableCreateCompanionBuilder =
       required String bundleId,
       required String addonId,
       Value<String?> gitRef,
+      Value<String> source,
+      Value<String?> sourceUrl,
+      Value<String?> sourcePath,
       Value<int> rowid,
     });
 typedef $$BundleItemsTableUpdateCompanionBuilder =
@@ -7596,6 +7819,9 @@ typedef $$BundleItemsTableUpdateCompanionBuilder =
       Value<String> bundleId,
       Value<String> addonId,
       Value<String?> gitRef,
+      Value<String> source,
+      Value<String?> sourceUrl,
+      Value<String?> sourcePath,
       Value<int> rowid,
     });
 
@@ -7637,6 +7863,21 @@ class $$BundleItemsTableFilterComposer
 
   ColumnFilters<String> get gitRef => $composableBuilder(
     column: $table.gitRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceUrl => $composableBuilder(
+    column: $table.sourceUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7683,6 +7924,21 @@ class $$BundleItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceUrl => $composableBuilder(
+    column: $table.sourceUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$BundlesTableOrderingComposer get bundleId {
     final $$BundlesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -7721,6 +7977,17 @@ class $$BundleItemsTableAnnotationComposer
 
   GeneratedColumn<String> get gitRef =>
       $composableBuilder(column: $table.gitRef, builder: (column) => column);
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceUrl =>
+      $composableBuilder(column: $table.sourceUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => column,
+  );
 
   $$BundlesTableAnnotationComposer get bundleId {
     final $$BundlesTableAnnotationComposer composer = $composerBuilder(
@@ -7777,11 +8044,17 @@ class $$BundleItemsTableTableManager
                 Value<String> bundleId = const Value.absent(),
                 Value<String> addonId = const Value.absent(),
                 Value<String?> gitRef = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> sourceUrl = const Value.absent(),
+                Value<String?> sourcePath = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BundleItemsCompanion(
                 bundleId: bundleId,
                 addonId: addonId,
                 gitRef: gitRef,
+                source: source,
+                sourceUrl: sourceUrl,
+                sourcePath: sourcePath,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -7789,11 +8062,17 @@ class $$BundleItemsTableTableManager
                 required String bundleId,
                 required String addonId,
                 Value<String?> gitRef = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String?> sourceUrl = const Value.absent(),
+                Value<String?> sourcePath = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BundleItemsCompanion.insert(
                 bundleId: bundleId,
                 addonId: addonId,
                 gitRef: gitRef,
+                source: source,
+                sourceUrl: sourceUrl,
+                sourcePath: sourcePath,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

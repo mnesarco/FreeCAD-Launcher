@@ -4,6 +4,7 @@ import 'package:signals_flutter/signals_flutter.dart';
 
 import 'package:freecad_launcher/core/result.dart';
 import 'package:freecad_launcher/domain/addons/addon_dependencies.dart';
+import 'package:freecad_launcher/domain/addons/addon_source.dart';
 import 'package:freecad_launcher/domain/bundles/bundle_planner.dart';
 
 enum BundleApplyItemStatus { installed, updated, skipped, failed }
@@ -45,12 +46,24 @@ typedef BundleAddonUpdate =
       required String profileId,
     });
 
+typedef BundleCustomInstall =
+    Future<Result<void>> Function({
+      required CustomAddon addon,
+      required String profileId,
+      AddonDependencySelection? selection,
+    });
+
 class BundleApplyController {
-  BundleApplyController({required BundleAddonInstall install, required BundleAddonUpdate update})
-    : _install = install,
-      _update = update;
+  BundleApplyController({
+    required BundleAddonInstall install,
+    required BundleCustomInstall installCustom,
+    required BundleAddonUpdate update,
+  }) : _install = install,
+       _installCustom = installCustom,
+       _update = update;
 
   final BundleAddonInstall _install;
+  final BundleCustomInstall _installCustom;
   final BundleAddonUpdate _update;
 
   final applying = signal(false);
@@ -74,12 +87,15 @@ class BundleApplyController {
         final BundleApplyItemResult result;
         switch (item.action) {
           case BundleItemAction.install:
-            final install = await _install(
-              addonId: item.addonId,
-              branchRef: item.branchRef!,
-              profileId: profileId,
-              selection: selection,
-            );
+            final custom = item.custom;
+            final install = custom != null
+                ? await _installCustom(addon: custom, profileId: profileId, selection: selection)
+                : await _install(
+                    addonId: item.addonId,
+                    branchRef: item.branchRef!,
+                    profileId: profileId,
+                    selection: selection,
+                  );
             result = install.fold(
               (_) => BundleApplyItemResult(item: item, status: BundleApplyItemStatus.installed),
               (error) => BundleApplyItemResult(

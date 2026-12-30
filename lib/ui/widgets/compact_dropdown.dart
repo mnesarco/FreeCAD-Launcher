@@ -25,6 +25,7 @@ class CompactDropdown<T> extends StatelessWidget {
           value: value,
           hint: hint,
           isDense: true,
+          style: Theme.of(context).textTheme.bodyLarge,
           items: items,
           onChanged: onChanged,
         ),

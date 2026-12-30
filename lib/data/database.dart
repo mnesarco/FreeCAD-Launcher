@@ -19,6 +19,7 @@ import 'package:freecad_launcher/data/tables/macros.dart';
 import 'package:freecad_launcher/data/tables/profiles.dart';
 import 'package:freecad_launcher/data/tables/python_packages.dart';
 import 'package:freecad_launcher/data/tables/settings.dart';
+import 'package:freecad_launcher/domain/addons/addon_source.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
 import 'package:freecad_launcher/domain/cache/cache_types.dart';
 import 'package:freecad_launcher/domain/macros/macro_types.dart';
@@ -54,7 +55,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.inMemory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -89,10 +90,38 @@ class AppDatabase extends _$AppDatabase {
       if (from < 9) {
         await m.addColumn(profiles, profiles.icon);
       }
+      if (from < 10) {
+        await m.addColumn(bundleItems, bundleItems.source);
+        await m.addColumn(bundleItems, bundleItems.sourceUrl);
+        await m.addColumn(bundleItems, bundleItems.sourcePath);
+      }
+      if (from < 11) {
+        await m.addColumn(profiles, profiles.macroPaths);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
+  );
+}
+
+extension InstalledAddonCustom on InstalledAddon {
+  CustomAddon? get custom => customAddonFrom(
+    addonId: addonId,
+    source: source,
+    url: sourceUrl,
+    path: sourcePath,
+    gitRef: gitRef,
+  );
+}
+
+extension BundleItemCustom on BundleItem {
+  CustomAddon? get custom => customAddonFrom(
+    addonId: addonId,
+    source: source,
+    url: sourceUrl,
+    path: sourcePath,
+    gitRef: gitRef,
   );
 }
 

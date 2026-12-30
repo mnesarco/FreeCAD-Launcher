@@ -3,8 +3,12 @@
 > Live file. Every session updates this at start and end. Keep it short — details belong in
 > `TASKS.md` and `DECISIONS.md`.
 
-- **Updated**: 2026-12-25
-- **Current work**: **`v0.4.20` published (full release, Latest)** from `c098578`, `release.yml` run
+- **Updated**: 2026-12-30
+- **Current work**: **R-59/D-135 (GUI redesign) and R-60/D-136 (custom addons from the
+  profile) and R-61/D-137 (custom addons in collections, schema v10) and
+  R-62/D-138 (extra macro folders per profile, schema v11) implemented on `redesign2`,
+  not committed**: analyze clean; full suite green before R-61 (868, 13 skipped), affected tests green after it. Next: owner
+  click-through and commit approval. Earlier: **`v0.4.20` published (full release, Latest)** from `c098578`, `release.yml` run
   [51855507860](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51855507860), carrying
   R-57, R-58 and B-16d; published assets re-verified (checksums, `--version`). Next: Windows-machine
   check (Explorer, `.7z` import) and the flaky Windows tests (R-50).
@@ -1047,6 +1051,11 @@
 | 2026-12-25 | B-16d | **B-16d: patch/minor dependency refresh** (owner request: evaluate upgrading dependencies, then proceed): 25 lock entries moved, obsolete `sqlite3_flutter_libs` removed, notices regenerated, no code change needed. analyze clean, 859 green (13 skipped), `flutter build linux --release` green. Committed `cbd27d2`, pushed; same CI run green | B-16d | `pubspec.yaml`, `pubspec.lock`, `THIRD_PARTY_NOTICES.md` |
 | 2026-12-25 | R-58 | **R-58: navigation lag fixed** (owner report): `AppShell` creates the six section views once instead of on every click; measured before/after with a scratch benchmark on a copy of the real data. analyze clean, 860 green (13 skipped). Committed and pushed | R-58 | `lib/ui/shell/app_shell.dart`, `test/app_shell_test.dart` |
 | 2026-12-25 | v0.4.20 | **`v0.4.20` released** (owner request: “create a release not a pre-release”): bump `c098578`; build-only run 51845197983 first, real pip install tested from that AppImage; published by run 51855507860 with a plain-English summary; assets re-downloaded and verified. CI on the bump needed one Windows rerun (R-50) | R-57, R-58, B-16d | GitHub release `v0.4.20` |
+| 2026-12-30 | R-59 | **R-59/D-135: GUI redesign implemented** (owner requests: a professional, easy to learn GUI; nothing may be removed; Settings in a single column): labelled sidebar, list next to detail, Versions table, new theme. `flutter_reorderable_grid_view` removed. analyze clean, 864 green (13 skipped), Linux release build green. Not committed | R-59 | `lib/ui/`, `docs/spec/03-ux.md`, `docs/user-guide.md`, `docs/impl/*` | Owner click-through, commit |
+| 2026-12-30 | R-59..R-61 | **Review of the uncommitted work, 5 findings fixed** (owner request: “fix all”): Apply no longer replaces a custom addon with the catalog one; resizing keeps the Custom form and the open detail; leaving the Custom tab no longer cancels an install; a new selection opens at the top; failed collection saves are reported. Affected tests green, not committed | R-59, R-60, R-61 | `lib/domain/bundles/bundle_planner.dart`, `lib/ui/widgets/master_detail.dart`, `lib/ui/addons/` | Owner click-through |
+| 2026-12-30 | R-62 | **R-62/D-138: extra macro folders per profile** (owner request): **Custom paths** in the profile's Macros tab, passed as `-E` at launch; from FreeCAD 1.1.0, always for custom builds; schema v11. Affected tests green, not committed | R-62 | `lib/domain/profiles/macro_paths.dart`, `lib/ui/macros/macro_paths_dialog.dart`, `lib/state/profiles_controller.dart` | Owner click-through, commit |
+| 2026-12-30 | R-61 | **R-61/D-137: custom addons in collections** (owner request, plan approved): split **Add addon** button, items store their source (schema v10), Apply installs from it, JSON carries repository sources without local paths. Also: the profile row's Launch button is now a plain icon. Affected tests green, not committed | R-61 | `lib/domain/{addons/addon_source,bundles/*}.dart`, `lib/state/{bundles,bundle_apply,addons}_controller.dart`, `lib/ui/addons/*` | Owner click-through, commit |
+| 2026-12-30 | R-60 | **R-60/D-136: custom addons from the profile** (owner request and choice of a split button): **Add addon** opens the catalog, its arrow adds **Custom…**; the form is shared with Addons → Custom. analyze clean, 868 green (13 skipped), Linux release build green. Not committed | R-60 | `lib/ui/addons/custom_addon_form.dart`, `lib/ui/addons/addon_install_flow.dart`, `lib/ui/profiles/profile_detail_view.dart` | Owner click-through, commit |
 
 ## Standing notes for the next agent
 

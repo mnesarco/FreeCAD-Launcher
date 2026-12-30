@@ -3139,3 +3139,92 @@ Template:
   after the file returns. `user.cfg` text that earlier versions already joined into one line is not
   repaired. The first cleanup after upgrading deletes logs older than the retention period.
 - **Refs**: `TASKS.md` R-57, D-089, D-117, D-126, D-130, D-131, spec 02 FR-1.6, spec 05 §1/§5
+
+### D-135 — GUI redesign: labelled sidebar, side-by-side detail, hairline style (R-59)
+- **Date**: 2026-12-30
+- **Status**: Accepted
+- **Context**: the owner asked for a more professional, easier and less cluttered GUI without
+  wasting space, and then fixed the limit: only visuals, layout, navigation and styles may change;
+  every piece of information, action, filter and function stays. The design was reviewed as a
+  clickable mock-up (12 screens, light and dark); the owner asked for a single-column Settings and
+  approved the implementation.
+- **Decision**:
+  - **Shell** (replaces the rail + status bar of D-010): a 188 px sidebar with labelled sections;
+    its foot carries what the status bar had (active jobs, updates, app version). Tooltips show the
+    section shortcut.
+  - **List and detail side by side** (extends D-032/D-123): Profiles, Addons → Catalog and
+    Collections keep the list visible next to the detail when the section is at least 840 px wide,
+    with the first entry preselected. Narrower windows keep the old behavior (detail replaces the
+    list, Back returns).
+  - **Profiles** (replaces the card grid of D-123): one row per profile with the same data and
+    actions. Reordering (D-124) works by a drag handle or, as before, by long press; Flutter's
+    `ReorderableListView` replaces `flutter_reorderable_grid_view`. The profile color (D-125) now
+    fills only the icon tile; the row's Launch button is a plain play icon in the app accent, so it
+    does not compete with the profile icon (owner request); names use the normal text color.
+  - **Home** (replaces the hero band and the scrolling row of D-104/D-106): a plain header and a
+    wrapping grid of the same recent-profile cards.
+  - **Versions**: installed builds as a table (columns collapse into one line when narrow); the
+    channel filter is a segmented control with a one-line description of the channel.
+  - **Settings**: one column, at most 760 px wide.
+  - **Style**: neutral surfaces with hairline borders, fewer nested cards, 6/8/12 px corners, 20 px
+    badges, 14 px base text. The running badge is green.
+- **Consequences**: `AppStatusColors` and the profile palette seeds are unchanged except for the
+  running tone. Typography stays on the default font: the mock-up used IBM Plex Sans, which would
+  be a new bundled asset.
+- **Refs**: `TASKS.md` R-59, D-010, D-032, D-067, D-104, D-106, D-120, D-123, D-124, D-125,
+  spec 03 §1/§2, `lib/ui/shell/app_shell.dart`, `lib/ui/widgets/{master_detail,section_header}.dart`
+
+### D-136 — Custom addons from the profile's Addons tab (R-60)
+- **Date**: 2026-12-30
+- **Status**: Accepted
+- **Context**: the profile's **Add addon** only offered the catalog (D-107); a custom addon meant
+  going to Addons → Custom and choosing the same profile again.
+- **Decision** (owner's choice, instead of a second button): **Add addon** is a split button. A click
+  opens the catalog as before; its arrow offers **From catalog…** and **Custom…**. The custom dialog
+  shows the shared `CustomAddonForm` (repository, archive, dev link) without a target picker.
+  Install closes the dialog and runs like a catalog install (jobs dialog, D-127); an addon that is
+  already installed is reported inside the dialog.
+- **Consequences**: in both places **Install** stays disabled until the source is valid (the reason
+  shows under the URL). The Python packages question and the result of an install now appear even if
+  the user switched profile meanwhile; before, that silently cancelled the install.
+- **Refs**: `TASKS.md` R-60, D-107, D-127, `lib/ui/addons/{custom_addon_form,addon_install_flow}.dart`
+
+### D-137 — Custom addons in collections (R-61)
+- **Date**: 2026-12-30
+- **Status**: Accepted (replaces the "bundles keep searching the catalog only" part of D-088)
+- **Context**: collections stored only a catalog id and a branch, so custom addons could not be added
+  and those copied from a profile became "Not in catalog". The owner approved this plan, including
+  the schema change and keeping local paths out of exports.
+- **Decision**:
+  - **Storage**: `bundle_items` gains `source`, `sourceUrl` and `sourcePath` (schema v10). The pure
+    `CustomAddon` record (`domain/addons/addon_source.dart`) describes a source without a profile and
+    is shared by the form, the installer, the planner and the JSON codec.
+  - **Add**: the split button of D-136 (`AddAddonButton`) and the same dialog; it only saves the
+    source. An id that is already in the collection is refused in the dialog. A collection created
+    from a profile keeps the custom sources.
+  - **Apply**: missing → install; same source or pinned → skip (custom sources have no version to
+    compare, D-088); same id from another source or branch → unavailable, "remove it first". This
+    also holds for a catalog item whose id is installed from a custom source. The
+    dependencies checkbox is always offered, because they are unknown until the source is read.
+  - **JSON** (additive, schema 1): `source` and, for repositories, `source_url`. Local paths are
+    never exported or imported. A URL that would install another id is unavailable.
+- **Consequences**: imported archives and dev links must be added again; changing the branch of a
+  repository item means removing and adding it; older launcher versions show custom items of an
+  exported file as "Not in catalog". Profile manifests still skip custom addons.
+- **Refs**: `TASKS.md` R-61, D-045..D-047, D-085, D-088, D-136, spec 05 §2/§4.1
+
+### D-138 — Extra macro folders per profile (R-62)
+- **Date**: 2026-12-30
+- **Status**: Accepted
+- **Context**: FreeCAD accepts `-E`/`--macro-path` since 1.1.0 (repeatable); 1.0.x does not know it.
+  It lists the macros of those folders next to its system macros and also adds the folders to its
+  module search path. It joins them with `;`, so such paths cannot work.
+- **Decision**: `profiles.macroPaths` (schema v11, nullable JSON list), edited in a dialog opened from
+  the profile's **Macros** tab. Existing folders are passed as `-E <folder>` at launch and in "Show
+  launch command"; missing ones are marked in the dialog and skipped. Duplicating copies the list;
+  the manifest leaves it out (local paths, like D-137).
+- **Version rule**: release ≥ 1.1.0, or weekly from 2025-01-06 (the day the option was merged).
+  Custom builds always qualify and the launcher never runs them to ask (owner's choice).
+- **Consequences**: a custom build older than 1.1.0 with folders set gets an option it does not know;
+  removing the folders fixes it. The launcher's own macro list still shows only `<profile>/Macros`.
+- **Refs**: `TASKS.md` R-62, D-029, D-132, `lib/domain/profiles/macro_paths.dart`

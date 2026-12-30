@@ -196,6 +196,27 @@ void main() {
     controller.dispose();
   });
 
+  test('passes the existing macro folders only to builds that support them', () async {
+    final profile = (await repository.create(name: 'Dev', buildId: 'build-1')).valueOrNull!;
+    final controller = buildController();
+    final folder = Directory('${tempDirectory.path}/my macros')..createSync();
+    await controller.setMacroPaths(
+      profileId: profile.id,
+      paths: [folder.path, '${tempDirectory.path}/missing'],
+    );
+    final copy = (await repository.duplicate(profileId: profile.id, name: 'Copy')).valueOrNull!;
+
+    for (final id in [profile.id, copy.id]) {
+      final arguments = (await controller.planFor(id)).valueOrNull!.arguments;
+      expect(arguments.sublist(arguments.length - 2), ['-E', folder.path]);
+      expect(arguments.where((argument) => argument == '-E'), hasLength(1));
+    }
+
+    await db.buildsDao.save(sampleBuild(version: '1.0.2'));
+    expect((await controller.planFor(profile.id)).valueOrNull!.arguments, isNot(contains('-E')));
+    controller.dispose();
+  });
+
   test('launch blocks profiles whose build is not installed', () async {
     final created = await repository.create(name: 'Dev', buildId: 'build-1');
     await db.buildsDao.updateStatus('build-1', BuildStatus.missing);

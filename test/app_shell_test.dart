@@ -38,10 +38,7 @@ void main() {
       ),
       dao: database.catalogCacheDao,
       cacheDirectory: '/tmp/freecad_launcher_test/addons',
-    )..result = const AddonCatalogResult(
-      addons: [],
-      freshness: CatalogFreshness.fresh,
-    );
+    )..result = const AddonCatalogResult(addons: [], freshness: CatalogFreshness.fresh);
     services = AppServices(
       paths: AppPaths(dataRoot: '/tmp/freecad_launcher_test'),
       database: database,
@@ -100,8 +97,9 @@ void main() {
   });
 
   testWidgets('status bar shows active jobs and opens the jobs dialog', (tester) async {
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final gate = Completer<void>();
     final run = services.jobs.run<void>(
@@ -115,7 +113,8 @@ void main() {
 
     await pumpApp(tester);
 
-    expect(find.textContaining('Install FreeCAD 1.1.3'), findsOneWidget);    await tester.tap(find.textContaining('Install FreeCAD 1.1.3'));
+    expect(find.textContaining('Install FreeCAD 1.1.3'), findsOneWidget);
+    await tester.tap(find.textContaining('Install FreeCAD 1.1.3'));
     await tester.pumpAndSettle();
 
     expect(find.text('Jobs'), findsOneWidget);
@@ -147,10 +146,7 @@ void main() {
 
     final indicator = find.byKey(const ValueKey('statusBarJobsIndicator'));
     expect(indicator, findsOneWidget);
-    final rotation = find.descendant(
-      of: indicator,
-      matching: find.byType(RotationTransition),
-    );
+    final rotation = find.descendant(of: indicator, matching: find.byType(RotationTransition));
     final first = tester.widget<RotationTransition>(rotation).turns.value;
     await tester.pump(const Duration(milliseconds: 350));
     expect(tester.widget<RotationTransition>(rotation).turns.value, isNot(first));
@@ -164,8 +160,9 @@ void main() {
   testWidgets('status bar jobs indicator stays static when animations are disabled', (
     tester,
   ) async {
-    tester.platformDispatcher.accessibilityFeaturesTestValue =
-        const FakeAccessibilityFeatures(disableAnimations: true);
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final gate = Completer<void>();
     final run = services.jobs.run<void>(
@@ -181,10 +178,7 @@ void main() {
     expect(find.textContaining('Install FreeCAD 1.1.3'), findsOneWidget);
     final indicator = find.byKey(const ValueKey('statusBarJobsIndicator'));
     expect(indicator, findsOneWidget);
-    expect(
-      find.descendant(of: indicator, matching: find.byType(RotationTransition)),
-      findsNothing,
-    );
+    expect(find.descendant(of: indicator, matching: find.byType(RotationTransition)), findsNothing);
 
     gate.complete();
     await run;
@@ -198,10 +192,7 @@ void main() {
 
     Future<void> open(String label) async {
       await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationRail),
-          matching: find.text(label),
-        ),
+        find.descendant(of: find.byKey(const ValueKey('sidebar')), matching: find.text(label)),
       );
       await tester.pumpAndSettle();
     }

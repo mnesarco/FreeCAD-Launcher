@@ -11,7 +11,8 @@ const _addedColumns = {
   'builds': ['python_path', 'label'],
   'macros': ['license', 'size_bytes'],
   'installed_addons': ['pinned_at', 'source', 'source_path'],
-  'profiles': ['sort_order', 'env_vars', 'icon'],
+  'profiles': ['sort_order', 'env_vars', 'icon', 'macro_paths'],
+  'bundle_items': ['source', 'source_url', 'source_path'],
 };
 
 const _now = '2026-01-01T00:00:00.000Z';
@@ -55,6 +56,13 @@ void main() {
               '(id, profile_id, name, file_name, source, installed_at, updated_at) '
               "VALUES ('m', 'p1', 'M', 'M.FCMacro', 'local', '$_now', '$_now')",
             )
+            ..execute(
+              'INSERT INTO bundles (id, name, created_at, updated_at) '
+              "VALUES ('c', 'Base', '$_now', '$_now')",
+            )
+            ..execute(
+              "INSERT INTO bundle_items (bundle_id, addon_id) VALUES ('c', 'A2plus')",
+            )
             ..execute('PRAGMA user_version = 1');
         },
       ),
@@ -66,6 +74,7 @@ void main() {
     expect(addon.source, 'catalog');
     expect(addon.pinnedAt, isNull);
     expect((await db.macrosDao.getByProfile('p1')).single.license, isNull);
+    expect((await db.bundlesDao.getItems('c')).single.source, 'catalog');
     final profiles = await db.profilesDao.getAll();
     expect({for (final profile in profiles) profile.name: profile.sortOrder}, {
       'Alpha': 0,

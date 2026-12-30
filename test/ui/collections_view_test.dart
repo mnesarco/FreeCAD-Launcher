@@ -341,4 +341,50 @@ void main() {
     expect(find.text('Could not load the addon catalog.'), findsOneWidget);
     expect(find.text('No matching addons.'), findsNothing);
   });
+
+  testWidgets('adds a custom addon to a collection and offers it on apply', (tester) async {
+    tester.view.physicalSize = const Size(1000, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await db.buildsDao.save(sampleBuild());
+    await db.profilesDao.save(sampleProfile());
+    await services.bundles.create(name: 'Base');
+    await pumpCollections(tester);
+
+    Future<void> addCustom() async {
+      await tester.tap(find.byTooltip('More ways to add'));
+      await settle(tester);
+      await tester.tap(find.text('Custom…'));
+      await settle(tester);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'https://github.com/owner/repo'),
+        'https://github.com/owner/MyAddon',
+      );
+      await settle(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(FilledButton, 'Add addon'),
+        ),
+      );
+      await settle(tester);
+    }
+
+    await addCustom();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+      find.text('Repository  ·  https://github.com/owner/MyAddon  ·  main'),
+      findsOneWidget,
+    );
+
+    await addCustom();
+    expect(find.textContaining('already in this collection'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+    await settle(tester);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Apply'));
+    await settle(tester);
+    expect(find.text('Install'), findsOneWidget);
+    expect(find.text('Also install declared dependencies'), findsOneWidget);
+  });
 }

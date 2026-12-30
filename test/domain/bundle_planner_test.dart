@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freecad_launcher/domain/addons/addon.dart';
+import 'package:freecad_launcher/domain/addons/addon_source.dart';
 import 'package:freecad_launcher/domain/bundles/bundle_planner.dart';
 
 Addon addon(
@@ -163,5 +164,71 @@ void main() {
     expect(item.action, BundleItemAction.skip);
     expect(item.pinned, isTrue);
     expect(plan.actionable, isEmpty);
+  });
+
+  group('custom addons', () {
+    CustomAddon repo({String id = 'MyAddon', String ref = 'main'}) => customAddonFrom(
+      addonId: id,
+      source: 'repo',
+      url: 'https://github.com/owner/MyAddon',
+      gitRef: ref,
+    )!;
+
+    BundleApplyPlanItem plan(CustomAddon custom, {BundlePlanInstalledAddon? installed}) {
+      return planBundleApply(
+        entries: [BundlePlanEntry(addonId: custom.addonId, custom: custom)],
+        catalog: const [],
+        installed: [?installed],
+      ).items.single;
+    }
+
+    test('installs when missing and offers the dependencies choice', () {
+      final item = plan(repo());
+      expect(item.action, BundleItemAction.install);
+      expect(item.hasRequirements, isTrue);
+    });
+
+    test('skips the same source and pinned addons', () {
+      final same = plan(
+        repo(),
+        installed: BundlePlanInstalledAddon(addonId: 'MyAddon', custom: repo()),
+      );
+      expect(same.action, BundleItemAction.skip);
+      final pinned = plan(
+        repo(),
+        installed: const BundlePlanInstalledAddon(addonId: 'MyAddon', pinned: true),
+      );
+      expect(pinned.action, BundleItemAction.skip);
+    });
+
+    test('never replaces an addon installed from another source or branch', () {
+      for (final installed in [null, repo(ref: 'dev')]) {
+        final item = plan(
+          repo(),
+          installed: BundlePlanInstalledAddon(addonId: 'MyAddon', custom: installed),
+        );
+        expect(item.action, BundleItemAction.unavailable);
+        expect(item.sourceConflict, isTrue);
+      }
+    });
+
+    test('a catalog item never replaces a custom addon', () {
+      final link = customAddonFrom(addonId: 'A2plus', source: 'symlink', path: '/dev/A2plus');
+      BundleApplyPlanItem apply({required bool pinned}) => planBundleApply(
+        entries: const [BundlePlanEntry(addonId: 'A2plus')],
+        catalog: [addon('A2plus')],
+        installed: [BundlePlanInstalledAddon(addonId: 'A2plus', custom: link, pinned: pinned)],
+      ).items.single;
+
+      expect(apply(pinned: false).action, BundleItemAction.unavailable);
+      expect(apply(pinned: false).sourceConflict, isTrue);
+      expect(apply(pinned: true).action, BundleItemAction.skip);
+    });
+
+    test('is unavailable without a path or when the URL is for another addon', () {
+      final noPath = customAddonFrom(addonId: 'Local', source: 'zip')!;
+      expect(plan(noPath).action, BundleItemAction.unavailable);
+      expect(plan(repo(id: 'Trusted')).action, BundleItemAction.unavailable);
+    });
   });
 }

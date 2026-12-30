@@ -14,6 +14,8 @@ import 'package:freecad_launcher/platform/paths.dart';
 import 'package:freecad_launcher/state/app_services.dart';
 import 'package:freecad_launcher/state/macros_controller.dart';
 import 'package:freecad_launcher/ui/macros/installed_macros.dart';
+import 'package:freecad_launcher/ui/macros/macro_paths_dialog.dart';
+import 'package:freecad_launcher/ui/profiles/profiles_view.dart';
 import 'package:path/path.dart' as p;
 
 import '../data/test_fixtures.dart';
@@ -165,5 +167,76 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('custom paths are added and removed in the dialog', (tester) async {
+    final folder = Directory(p.join(tempDirectory.path, 'extra'))..createSync();
+    final picks = [folder.path, folder.path, p.join(tempDirectory.path, 'gone')];
+    services.profiles.start();
+    await tester.pumpWidget(
+      AppScope(
+        services: services,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: MacroPathsDialog(
+              profileId: 'profile-1',
+              pickFolder: () async => picks.removeAt(0),
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    expect(find.text('No custom paths yet.'), findsOneWidget);
+
+    Future<void> add() async {
+      await tester.tap(find.text('Add folder…'));
+      await settle(tester);
+    }
+
+    await add();
+    expect(find.text(folder.path), findsOneWidget);
+    await add();
+    expect(find.text('This folder is already in the list'), findsOneWidget);
+    await add();
+    expect(find.text('Folder not found'), findsOneWidget);
+    expect(find.text('This folder is already in the list'), findsNothing);
+
+    await tester.tap(find.byTooltip('Remove from the list').first);
+    await settle(tester);
+    expect(find.text(folder.path), findsNothing);
+    expect(folder.existsSync(), isTrue);
+  });
+
+  testWidgets('the profile shows Custom paths from FreeCAD 1.1.0', (tester) async {
+    Future<void> openMacros() async {
+      await tester.pumpWidget(
+        AppScope(
+          services: services,
+          child: MaterialApp(
+            key: UniqueKey(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const Scaffold(body: ProfilesView()),
+          ),
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.text('Default').first);
+      await settle(tester);
+      await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Macros')));
+      await settle(tester);
+    }
+
+    await openMacros();
+    expect(find.text('Add macro'), findsOneWidget);
+    expect(find.text('Custom paths'), findsOneWidget);
+
+    await services.database.buildsDao.save(sampleBuild(version: '1.0.2'));
+    await openMacros();
+    expect(find.text('Add macro'), findsOneWidget);
+    expect(find.text('Custom paths'), findsNothing);
   });
 }

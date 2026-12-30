@@ -30,7 +30,7 @@ No implementation work should start until the open questions in
 | Macro tooling | Manager only (list/install/delete/reveal); editing external; run deferred |
 | Launcher outputs | CLI command + in-app launch (no desktop/shortcut generation) |
 | Updates | Check + notify; user confirms download/install |
-| Navigation | Sidebar (NavigationRail) |
+| Navigation | Sidebar with labels (D-135) |
 | Branding | Keep "FreeCAD Launcher"; application id `org.freecad.ext.launcher` (D-016); original icon, no FreeCAD logo bundled (D-070) |
 | License | GPL-3.0-or-later |
 

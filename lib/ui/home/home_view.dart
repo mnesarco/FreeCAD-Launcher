@@ -9,18 +9,17 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/domain/news/news_item.dart';
-import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
 import 'package:freecad_launcher/l10n/gen/app_localizations.dart';
 import 'package:freecad_launcher/state/app_services.dart';
 import 'package:freecad_launcher/state/shell_controller.dart';
 import 'package:freecad_launcher/ui/profiles/profile_actions.dart';
 import 'package:freecad_launcher/ui/profiles/profile_dialogs.dart';
-import 'package:freecad_launcher/ui/profiles/profile_icon_data.dart';
-import 'package:freecad_launcher/ui/theme/profile_palette_theme.dart';
+import 'package:freecad_launcher/ui/profiles/profile_icon_tile.dart';
+import 'package:freecad_launcher/ui/theme/app_colors.dart';
 import 'package:freecad_launcher/ui/updates/updates_summary_sheet.dart';
 import 'package:freecad_launcher/ui/widgets/compact_badge.dart';
 
-const double _compactHeroWidth = 480;
+const double _compactHeaderWidth = 640;
 
 class HomeView extends SignalStatefulWidget {
   const HomeView({super.key, this.onOpenProfile, this.onLaunchProfile});
@@ -97,9 +96,9 @@ class HomeViewState extends State<HomeView> {
     final installedAddons = services.addons.installedAddons.value.length;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       children: [
-        _HomeHero(
+        _HomeHeader(
           profileCount: profiles.length,
           versionCount: builds.length,
           addonCount: installedAddons,
@@ -115,24 +114,33 @@ class HomeViewState extends State<HomeView> {
           ),
         if (recent.isNotEmpty) ...[
           _SectionTitle(title: l10n.homeRecentProfiles),
-          _RecentProfilesRow(
+          _RecentProfilesGrid(
             profiles: recent,
             buildsById: buildsById,
             runningProfiles: runningProfiles,
             onLaunch: widget.onLaunchProfile,
             onOpenProfile: widget.onOpenProfile,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
         ],
         _SectionTitle(title: l10n.homeUpdates),
         Card(
           margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
           child: ListTile(
-            leading: Icon(outdated > 0 ? Icons.system_update_alt : Icons.check_circle_outline),
+            leading: Icon(
+              outdated > 0 ? Icons.system_update_alt : Icons.check_circle_outline,
+              color: outdated > 0
+                  ? AppStatusColors.of(context).info
+                  : AppStatusColors.of(context).success,
+            ),
             title: Text(outdated > 0 ? l10n.homeUpdatesAvailable(outdated) : l10n.homeUpdatesNone),
+            textColor: outdated > 0 ? AppStatusColors.of(context).info : null,
+            trailing: outdated > 0 ? const Icon(Icons.chevron_right) : null,
+            onTap: outdated > 0 ? () => showUpdatesSummarySheet(context) : null,
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         _SectionTitle(title: l10n.homeNews),
         _NewsCard(
           items: newsItems,
@@ -156,8 +164,8 @@ class HomeViewState extends State<HomeView> {
   }
 }
 
-class _HomeHero extends StatelessWidget {
-  const _HomeHero({
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({
     required this.profileCount,
     required this.versionCount,
     required this.addonCount,
@@ -177,113 +185,73 @@ class _HomeHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final onContainer = scheme.onPrimaryContainer;
     final empty = profileCount == 0 && versionCount == 0;
-    final subtitle = empty
-        ? l10n.homeHeroTagline
-        : l10n.homeHeroSummary(profileCount, versionCount, addonCount);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            scheme.primaryContainer,
-            Color.alphaBlend(
-              (isDark ? Colors.white : Colors.black).withValues(alpha: isDark ? 0.08 : 0.18),
-              scheme.primaryContainer,
-            ),
-          ],
+    final brand = Row(
+      children: [
+        SvgPicture.asset(
+          'assets/images/freecad-logo.svg',
+          width: 40,
+          height: 40,
+          semanticsLabel: l10n.aboutLogoLabel,
         ),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.4)),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = constraints.maxWidth < _compactHeroWidth;
-          final brand = Container(
-            width: 48,
-            height: 48,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-            child: SvgPicture.asset(
-              'assets/images/freecad-logo.svg',
-              width: 32,
-              height: 32,
-              semanticsLabel: l10n.aboutLogoLabel,
-            ),
-          );
-          final headline = Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.appTitle,
-                  style: theme.textTheme.titleLarge?.copyWith(color: onContainer),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: onContainer.withValues(alpha: 0.85),
-                  ),
-                ),
-              ],
-            ),
-          );
-          final newProfile = FilledButton.icon(
-            onPressed: onCreateProfile,
-            style: FilledButton.styleFrom(
-              backgroundColor: scheme.surface,
-              foregroundColor: scheme.primary,
-            ),
-            icon: const Icon(Icons.add, size: 18),
-            label: Text(l10n.profilesNew),
-          );
-          final checkUpdates = OutlinedButton(
-            onPressed: checking ? null : onCheckUpdates,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: onContainer,
-              side: BorderSide(color: onContainer.withValues(alpha: 0.5)),
-            ),
-            child: Text(checking ? l10n.homeUpdatesChecking : l10n.homeUpdatesCheck),
-          );
-          if (compact) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [brand, const SizedBox(width: 14), headline]),
-                const SizedBox(height: 12),
-                Wrap(spacing: 8, runSpacing: 8, children: [newProfile, checkUpdates]),
-              ],
-            );
-          }
-          return Row(
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              brand,
-              const SizedBox(width: 14),
-              headline,
-              const SizedBox(width: 12),
-              newProfile,
-              const SizedBox(width: 8),
-              checkUpdates,
+              Text(l10n.appTitle, style: theme.textTheme.titleLarge),
+              Text(
+                empty
+                    ? l10n.homeHeroTagline
+                    : l10n.homeHeroSummary(profileCount, versionCount, addonCount),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ],
-          );
-        },
+          ),
+        ),
+      ],
+    );
+    final actions = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        OutlinedButton(
+          onPressed: checking ? null : onCheckUpdates,
+          child: Text(checking ? l10n.homeUpdatesChecking : l10n.homeUpdatesCheck),
+        ),
+        FilledButton.icon(
+          onPressed: onCreateProfile,
+          icon: const Icon(Icons.add, size: 18),
+          label: Text(l10n.profilesNew),
+        ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: LayoutBuilder(
+        builder: (context, constraints) => constraints.maxWidth < _compactHeaderWidth
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [brand, const SizedBox(height: 12), actions],
+              )
+            : Row(
+                children: [
+                  Expanded(child: brand),
+                  const SizedBox(width: 12),
+                  actions,
+                ],
+              ),
       ),
     );
   }
 }
 
-class _RecentProfilesRow extends StatelessWidget {
-  const _RecentProfilesRow({
+class _RecentProfilesGrid extends StatelessWidget {
+  const _RecentProfilesGrid({
     required this.profiles,
     required this.buildsById,
     required this.runningProfiles,
@@ -299,26 +267,27 @@ class _RecentProfilesRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 120,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: profiles.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 12),
-        itemBuilder: (context, index) {
-          final profile = profiles[index];
-          return SizedBox(
-            width: 220,
-            child: _RecentProfileCard(
-              profile: profile,
-              buildInfo: buildsById[profile.buildId],
-              running: runningProfiles.contains(profile.id),
-              onLaunch: onLaunch,
-              onOpenProfile: onOpenProfile,
-            ),
-          );
-        },
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 260,
+        mainAxisExtent: 128,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
       ),
+      itemCount: profiles.length,
+      itemBuilder: (context, index) {
+        final profile = profiles[index];
+        return _RecentProfileCard(
+          profile: profile,
+          buildInfo: buildsById[profile.buildId],
+          running: runningProfiles.contains(profile.id),
+          onLaunch: onLaunch,
+          onOpenProfile: onOpenProfile,
+        );
+      },
     );
   }
 }
@@ -342,63 +311,65 @@ class _RecentProfileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final scheme = profileColorScheme(profileColorOf(profile.iconColor), theme.brightness);
     final buildLine = [
       if (buildInfo != null) buildInfo!.displayLabel,
       if (buildInfo != null) buildInfo!.channel.name,
     ].join('  ·  ');
-    return Theme(
-      data: theme.copyWith(colorScheme: scheme),
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: Tooltip(
-          message: l10n.homeLaunch,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () {
-              final launch = onLaunch;
-              if (launch != null) {
-                launch(profile);
-              } else {
-                launchProfile(context, profile);
-              }
-            },
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(profileIconOf(profile.icon), size: 18, color: scheme.primary),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          profile.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(color: scheme.primary),
-                        ),
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: Tooltip(
+        message: l10n.homeLaunch,
+        child: InkWell(
+          onTap: () {
+            final launch = onLaunch;
+            if (launch != null) {
+              launch(profile);
+            } else {
+              launchProfile(context, profile);
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 4, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    ProfileIconTile(profile: profile, size: 36),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            profile.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          if (running)
+                            CompactBadge(
+                              icon: Icons.play_arrow,
+                              label: l10n.profilesRunning,
+                              tone: CompactBadgeTone.running,
+                            ),
+                        ],
                       ),
-                      if (running)
-                        CompactBadge(
-                          icon: Icons.play_arrow,
-                          label: l10n.profilesRunning,
-                          tone: CompactBadgeTone.running,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    buildLine,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const Spacer(),
-                  Row(
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  buildLine,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall,
+                ),
+                Expanded(
+                  child: Row(
                     children: [
-                      Icon(Icons.history, size: 14, color: theme.colorScheme.outline),
+                      Icon(Icons.history, size: 14, color: theme.colorScheme.onSurfaceVariant),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
@@ -417,8 +388,8 @@ class _RecentProfileCard extends StatelessWidget {
                         ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -434,23 +405,9 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          Container(
-            width: 3,
-            height: 16,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(title, style: theme.textTheme.titleMedium),
-        ],
-      ),
+      child: Text(title, style: Theme.of(context).textTheme.titleMedium),
     );
   }
 }
@@ -470,7 +427,7 @@ class _FirstRunCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 20),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -549,6 +506,7 @@ class _NewsCard extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           if (stale)
@@ -567,18 +525,11 @@ class _NewsCard extends StatelessWidget {
           else if (items.isEmpty && loaded)
             ListTile(leading: const Icon(Icons.newspaper_outlined), title: Text(l10n.homeNewsEmpty))
           else
-            for (final item in items.take(_NewsCard.maxItems))
+            for (final (index, item) in items.take(_NewsCard.maxItems).indexed) ...[
+              if (index > 0) const Divider(),
               ListTile(
                 leading: const Icon(Icons.article_outlined),
-                title: Text(
-                  item.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                title: Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                 subtitle: item.excerpt == null && item.publishedAt == null
                     ? null
                     : Column(
@@ -594,6 +545,7 @@ class _NewsCard extends StatelessWidget {
                 trailing: const Icon(Icons.open_in_new, size: 16),
                 onTap: () => launchUrl(Uri.parse(item.link), mode: LaunchMode.externalApplication),
               ),
+            ],
         ],
       ),
     );

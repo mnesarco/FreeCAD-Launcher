@@ -14,6 +14,7 @@ import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/data/repositories/profiles_repository.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
 import 'package:freecad_launcher/domain/profiles/launch_plan.dart';
+import 'package:freecad_launcher/domain/profiles/macro_paths.dart';
 import 'package:freecad_launcher/domain/profiles/profile_env.dart';
 import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
 import 'package:freecad_launcher/platform/config_snapshots.dart';
@@ -209,6 +210,10 @@ class ProfilesController {
     return _repository.setEnvironment(profileId: profileId, environment: environment);
   }
 
+  Future<Result<void>> setMacroPaths({required String profileId, required List<String> paths}) {
+    return _repository.setMacroPaths(profileId: profileId, paths: paths);
+  }
+
   bool _colorBackfillDone = false;
 
   void _backfillMissingColors(List<Profile> profiles) {
@@ -375,6 +380,11 @@ class ProfilesController {
       paths: _paths.profilePaths(profile.id),
       userArguments: userArguments,
       profileEnvironment: decodeProfileEnvironment(profile.envVars),
+      macroPaths: [
+        if (supportsMacroPaths(channel: build.channel, version: build.version))
+          for (final path in decodeMacroPaths(profile.macroPaths))
+            if (Directory(path).existsSync()) path,
+      ],
     );
     return Ok(_LaunchContext(profile: profile, build: build, plan: plan));
   }

@@ -36,20 +36,10 @@ class FormRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (icon != null) ...[
-                    Icon(
-                      icon,
-                      size: 20,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                    Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
                     const SizedBox(width: 8),
                   ],
-                  Expanded(
-                    child: Text(
-                      '$label:',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
+                  Expanded(child: Text('$label:', maxLines: 2, overflow: TextOverflow.ellipsis)),
                 ],
               ),
             ),
@@ -134,6 +124,7 @@ class FormDropdown<T> extends StatelessWidget {
       isDense: true,
       isExpanded: true,
       hint: hint,
+      style: Theme.of(context).textTheme.bodyLarge,
       items: items,
       onChanged: onChanged,
     );

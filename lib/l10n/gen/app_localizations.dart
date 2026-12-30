@@ -1390,6 +1390,30 @@ abstract class AppLocalizations {
   /// **'Legacy'**
   String get versionsChannelLegacy;
 
+  /// No description provided for @versionsChannelStableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Released versions, for real work.'**
+  String get versionsChannelStableHint;
+
+  /// No description provided for @versionsChannelRcHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Previews of the next FreeCAD release. They may contain bugs.'**
+  String get versionsChannelRcHint;
+
+  /// No description provided for @versionsChannelWeeklyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Development builds. Features may break.'**
+  String get versionsChannelWeeklyHint;
+
+  /// No description provided for @versionsChannelLegacyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Older FreeCAD lines. They work, but no longer receive fixes.'**
+  String get versionsChannelLegacyHint;
+
   /// No description provided for @versionsWeeklyBuild.
   ///
   /// In en, this message translates to:
@@ -1732,6 +1756,18 @@ abstract class AppLocalizations {
   /// **'Could not use that Python'**
   String get versionsCustomPythonFailed;
 
+  /// No description provided for @versionsVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get versionsVersion;
+
+  /// No description provided for @versionsArch.
+  ///
+  /// In en, this message translates to:
+  /// **'Architecture'**
+  String get versionsArch;
+
   /// No description provided for @versionsPython.
   ///
   /// In en, this message translates to:
@@ -1864,12 +1900,6 @@ abstract class AppLocalizations {
   /// **'Choose file…'**
   String get addonsCustomArchiveChoose;
 
-  /// No description provided for @addonsCustomArchiveRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose an archive file first'**
-  String get addonsCustomArchiveRequired;
-
   /// No description provided for @addonsCustomDirectoryField.
   ///
   /// In en, this message translates to:
@@ -1887,12 +1917,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose folder…'**
   String get addonsCustomDirectoryChoose;
-
-  /// No description provided for @addonsCustomDirectoryRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a folder first'**
-  String get addonsCustomDirectoryRequired;
 
   /// No description provided for @addonsCustomDirectoryWarning.
   ///
@@ -2163,6 +2187,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A collection with this name already exists.'**
   String get bundlesNameTaken;
+
+  /// No description provided for @bundlesCustomAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" is already in this collection; remove it first'**
+  String bundlesCustomAlreadyAdded(String name);
+
+  /// No description provided for @bundlesCustomUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Source not available; remove it and add it again'**
+  String get bundlesCustomUnavailable;
+
+  /// No description provided for @bundlesCustomOtherSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Already installed from another source or branch; remove it first'**
+  String get bundlesCustomOtherSource;
 
   /// No description provided for @bundlesUnknownAddon.
   ///
@@ -2602,6 +2644,36 @@ abstract class AppLocalizations {
   /// **'Add addon to profile'**
   String get addonsAddTitle;
 
+  /// No description provided for @addonsAddMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More ways to add'**
+  String get addonsAddMore;
+
+  /// No description provided for @addonsAddFromCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'From catalog…'**
+  String get addonsAddFromCatalog;
+
+  /// No description provided for @addonsAddCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom…'**
+  String get addonsAddCustom;
+
+  /// No description provided for @addonsCustomAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add custom addon to \"{target}\"'**
+  String addonsCustomAddTitle(String target);
+
+  /// No description provided for @addonsCustomAlreadyInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" is already installed in this profile; remove it first'**
+  String addonsCustomAlreadyInstalled(String name);
+
   /// No description provided for @addonsInstallTarget.
   ///
   /// In en, this message translates to:
@@ -2841,6 +2913,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add macro'**
   String get macrosAdd;
+
+  /// No description provided for @macrosCustomPaths.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom paths'**
+  String get macrosCustomPaths;
+
+  /// No description provided for @macrosCustomPathsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom paths ({count})'**
+  String macrosCustomPathsCount(int count);
+
+  /// No description provided for @macrosCustomPathsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'FreeCAD also shows the macros in these folders. Changes apply the next time you launch the profile.'**
+  String get macrosCustomPathsMessage;
+
+  /// No description provided for @macrosCustomPathsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No custom paths yet.'**
+  String get macrosCustomPathsEmpty;
+
+  /// No description provided for @macrosCustomPathsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add folder…'**
+  String get macrosCustomPathsAdd;
+
+  /// No description provided for @macrosCustomPathsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the list'**
+  String get macrosCustomPathsRemove;
+
+  /// No description provided for @macrosCustomPathsMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder not found'**
+  String get macrosCustomPathsMissing;
+
+  /// No description provided for @macrosCustomPathsDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is already in the list'**
+  String get macrosCustomPathsDuplicate;
+
+  /// No description provided for @macrosCustomPathsSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **'FreeCAD does not support folders with \";\" in their path'**
+  String get macrosCustomPathsSeparator;
+
+  /// No description provided for @macrosCustomPathsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the custom paths'**
+  String get macrosCustomPathsFailed;
 
   /// No description provided for @macrosAddTitle.
   ///

@@ -9,6 +9,7 @@ import 'package:freecad_launcher/core/errors.dart';
 import 'package:freecad_launcher/core/result.dart';
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/domain/addons/addon.dart';
+import 'package:freecad_launcher/domain/addons/addon_source.dart';
 import 'package:freecad_launcher/domain/bundles/bundle_json.dart';
 import 'package:freecad_launcher/domain/bundles/bundle_rules.dart';
 
@@ -143,7 +144,7 @@ class BundlesController {
       description: description,
       initialItems: (bundleId) => [
         for (final row in installed)
-          BundleItem(bundleId: bundleId, addonId: row.addonId, gitRef: row.gitRef),
+          _item(bundleId, row.addonId, row.gitRef, row.custom),
       ],
     );
   }
@@ -192,6 +193,7 @@ class BundlesController {
     required String bundleId,
     required String addonId,
     String? gitRef,
+    CustomAddon? custom,
   }) async {
     if (byId(bundleId) == null) {
       return const Err(AppError(message: 'Collection not found'));
@@ -200,9 +202,7 @@ class BundlesController {
       return const Err(AppError(message: 'Select an addon'));
     }
     try {
-      await _database.bundlesDao.addItem(
-        BundleItem(bundleId: bundleId, addonId: addonId, gitRef: gitRef),
-      );
+      await _database.bundlesDao.addItem(_item(bundleId, addonId, gitRef, custom));
       return const Ok(null);
     } on Object catch (failure) {
       return Err(AppError.from(failure, retryable: true));
@@ -244,7 +244,7 @@ class BundlesController {
           description: bundle.description,
           items: [
             for (final item in itemsFor(bundleId))
-              BundleJsonItem(addonId: item.addonId, gitRef: item.gitRef),
+              BundleJsonItem(addonId: item.addonId, gitRef: item.gitRef, custom: item.custom),
           ],
         ),
       ),
@@ -274,7 +274,7 @@ class BundlesController {
       if (!seen.add(item.addonId)) {
         continue;
       }
-      if (!catalogIds.contains(item.addonId)) {
+      if (!item.isResolved(catalogIds)) {
         unresolved.add(item.addonId);
       }
       items.add(item);
@@ -284,7 +284,7 @@ class BundlesController {
       description: data.description,
       initialItems: (bundleId) => [
         for (final item in items)
-          BundleItem(bundleId: bundleId, addonId: item.addonId, gitRef: item.gitRef),
+          _item(bundleId, item.addonId, item.gitRef, item.custom),
       ],
     );
     return created.fold(
@@ -292,6 +292,17 @@ class BundlesController {
         BundleImportResult(bundle: bundle, unresolvedAddonIds: unresolved),
       ),
       (error) => Err(error),
+    );
+  }
+
+  BundleItem _item(String bundleId, String addonId, String? gitRef, CustomAddon? custom) {
+    return BundleItem(
+      bundleId: bundleId,
+      addonId: addonId,
+      gitRef: custom == null ? gitRef : custom.gitRef,
+      source: (custom?.source ?? AddonSource.catalog).name,
+      sourceUrl: custom?.url,
+      sourcePath: custom?.path,
     );
   }
 

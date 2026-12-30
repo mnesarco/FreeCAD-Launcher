@@ -3,6 +3,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/domain/addons/addon.dart';
+import 'package:freecad_launcher/domain/addons/addon_source.dart';
 import 'package:freecad_launcher/domain/bundles/bundle_rules.dart';
 import 'package:freecad_launcher/state/bundles_controller.dart';
 
@@ -231,6 +232,38 @@ void main() {
       controller.nameIssueMessage(BundleNameIssue.tooLong),
       contains('$maxBundleNameLength'),
     );
+  });
+
+  test('custom addons keep their source, but local paths are not exported', () async {
+    controller.start();
+    final repo = customAddonFrom(
+      addonId: 'MyAddon',
+      source: 'repo',
+      url: 'https://github.com/owner/MyAddon',
+      gitRef: 'main',
+    )!;
+    final link = customAddonFrom(addonId: 'Local', source: 'symlink', path: '/home/me/Local')!;
+    final bundle = (await controller.create(name: 'Custom')).valueOrNull!;
+    await pumpEventQueue();
+    await controller.addItem(bundleId: bundle.id, addonId: 'MyAddon', custom: repo);
+    await controller.addItem(bundleId: bundle.id, addonId: 'Local', custom: link);
+    await pumpEventQueue();
+    expect({for (final item in controller.itemsFor(bundle.id)) item.custom}, {repo, link});
+
+    final json = controller.exportJson(bundle.id).valueOrNull!;
+    expect(json, isNot(contains('/home/me')));
+
+    final imported = (await controller.importJson(
+      json: json,
+      catalog: const [],
+      name: 'Copy',
+    )).valueOrNull!;
+    await pumpEventQueue();
+    expect(imported.unresolvedAddonIds, ['Local']);
+    expect(controller.itemFor(imported.bundle.id, 'MyAddon')!.custom, repo);
+    final local = controller.itemFor(imported.bundle.id, 'Local')!.custom!;
+    expect(local.source, AddonSource.symlink);
+    expect(local.path, isNull);
   });
 }
 

@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import 'package:freecad_launcher/core/constants.dart';
@@ -61,9 +62,7 @@ class _AppShellState extends State<AppShell> {
     _started = true;
     final services = AppScope.of(context);
     services.updates.start();
-    unawaited(
-      services.updates.checkIfDue(services.settings.updateCadence.value),
-    );
+    unawaited(services.updates.checkIfDue(services.settings.updateCadence.value));
     unawaited(services.cache.prune(services.settings.cacheRetention.value));
   }
 
@@ -118,21 +117,16 @@ class _AppShellState extends State<AppShell> {
     ];
     final bindings = <ShortcutActivator, VoidCallback>{};
     for (var index = 0; index < digits.length; index++) {
-      bindings[SingleActivator(digits[index], control: true)] =
-          () => AppScope.of(context).shell.selectIndex(index);
-      bindings[SingleActivator(digits[index], meta: true)] =
-          () => AppScope.of(context).shell.selectIndex(index);
+      bindings[SingleActivator(digits[index], control: true)] = () =>
+          AppScope.of(context).shell.selectIndex(index);
+      bindings[SingleActivator(digits[index], meta: true)] = () =>
+          AppScope.of(context).shell.selectIndex(index);
     }
-    bindings[const SingleActivator(LogicalKeyboardKey.keyN, control: true)] =
-        _newProfile;
-    bindings[const SingleActivator(LogicalKeyboardKey.keyN, meta: true)] =
-        _newProfile;
-    bindings[const SingleActivator(LogicalKeyboardKey.f5)] =
-        _refreshActiveSection;
-    bindings[const SingleActivator(LogicalKeyboardKey.keyF, control: true)] =
-        _focusActiveSearch;
-    bindings[const SingleActivator(LogicalKeyboardKey.keyF, meta: true)] =
-        _focusActiveSearch;
+    bindings[const SingleActivator(LogicalKeyboardKey.keyN, control: true)] = _newProfile;
+    bindings[const SingleActivator(LogicalKeyboardKey.keyN, meta: true)] = _newProfile;
+    bindings[const SingleActivator(LogicalKeyboardKey.f5)] = _refreshActiveSection;
+    bindings[const SingleActivator(LogicalKeyboardKey.keyF, control: true)] = _focusActiveSearch;
+    bindings[const SingleActivator(LogicalKeyboardKey.keyF, meta: true)] = _focusActiveSearch;
     return bindings;
   }
 
@@ -142,11 +136,7 @@ class _AppShellState extends State<AppShell> {
     final shell = AppScope.of(context).shell;
     final section = shell.section.value;
     final sections = [
-      _Section(
-        icon: Icons.home_outlined,
-        selectedIcon: Icons.home,
-        label: l10n.navHome,
-      ),
+      _Section(icon: Icons.home_outlined, selectedIcon: Icons.home, label: l10n.navHome),
       _Section(
         icon: Icons.workspaces_outlined,
         selectedIcon: Icons.workspaces,
@@ -179,31 +169,20 @@ class _AppShellState extends State<AppShell> {
       child: Focus(
         autofocus: true,
         child: Scaffold(
-      body: Row(
-        children: [
-          NavigationRail(
-            selectedIndex: AppSection.values.indexOf(section),
-            onDestinationSelected: shell.selectIndex,
-            labelType: NavigationRailLabelType.all,
-            destinations: [
-              for (final section in sections)
-                NavigationRailDestination(
-                  icon: Icon(section.icon),
-                  selectedIcon: Icon(section.selectedIcon),
-                  label: Text(section.label),
-                ),
+          body: Row(
+            children: [
+              _Sidebar(
+                key: const ValueKey('sidebar'),
+                sections: sections,
+                selectedIndex: AppSection.values.indexOf(section),
+                onSelected: shell.selectIndex,
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: IndexedStack(index: AppSection.values.indexOf(section), children: _views),
+              ),
             ],
           ),
-          const VerticalDivider(width: 1),
-          Expanded(
-            child: IndexedStack(
-              index: AppSection.values.indexOf(section),
-              children: _views,
-            ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: const _StatusBar(),
         ),
       ),
     );
@@ -211,75 +190,183 @@ class _AppShellState extends State<AppShell> {
 }
 
 class _Section {
-  const _Section({
-    required this.icon,
-    required this.selectedIcon,
-    required this.label,
-  });
+  const _Section({required this.icon, required this.selectedIcon, required this.label});
 
   final IconData icon;
   final IconData selectedIcon;
   final String label;
 }
 
-class _StatusBar extends SignalWidget {
-  const _StatusBar();
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({
+    super.key,
+    required this.sections,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final List<_Section> sections;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final status = AppStatusColors.of(context);
     final l10n = AppLocalizations.of(context);
-    final jobs = AppScope.of(context).jobs.jobs.value;
-    final active = jobs.where((job) => job.isActive).toList();
-
-    return Container(
-      height: 28,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainer,
-        border: Border(
-          top: BorderSide(color: theme.colorScheme.outlineVariant, width: 0.5),
-        ),
-      ),
-      child: Row(
-        children: [
-          Text(
-            l10n.appTitle,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          if (active.isNotEmpty) ...[
-            const SizedBox(width: 12),
-            TextButton.icon(
-              onPressed: () => showJobsDialog(context),
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                foregroundColor: status.info,
-                iconSize: 14,
-                textStyle: theme.textTheme.labelSmall,
+    return Material(
+      color: theme.colorScheme.surfaceContainer,
+      child: SizedBox(
+        width: 188,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 14, 10, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 4, 14),
+                child: Row(
+                  children: [
+                    SvgPicture.asset(
+                      'assets/images/freecad-logo.svg',
+                      width: 22,
+                      height: 22,
+                      excludeFromSemantics: true,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.appTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              icon: const _JobsActivityIcon(key: ValueKey('statusBarJobsIndicator')),
-              label: Text('${active.length}  ·  ${active.first.label}'),
-            ),
-          ],
-          const UpdatesStatusChip(),
-          const Spacer(),
-          Text(
-            appVersion,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+              Expanded(
+                child: ListView(
+                  children: [
+                    for (final (index, section) in sections.indexed)
+                      _SidebarItem(
+                        section: section,
+                        shortcut: '${index + 1}',
+                        selected: index == selectedIndex,
+                        onTap: () => onSelected(index),
+                      ),
+                  ],
+                ),
+              ),
+              const _SidebarStatus(),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Rotating sync icon shown next to the active-jobs label in the status bar so
+class _SidebarItem extends StatelessWidget {
+  const _SidebarItem({
+    required this.section,
+    required this.shortcut,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _Section section;
+  final String shortcut;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
+    final modifier = theme.platform == TargetPlatform.macOS ? '⌘' : 'Ctrl+';
+    return Tooltip(
+      message: '${section.label} ($modifier$shortcut)',
+      excludeFromSemantics: true,
+      waitDuration: const Duration(milliseconds: 600),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected ? scheme.primaryContainer : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: onTap,
+            child: Container(
+              height: 48 + theme.visualDensity.baseSizeAdjustment.dy,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                children: [
+                  Icon(selected ? section.selectedIcon : section.icon, size: 20, color: color),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      section.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
+                        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Active jobs, pending updates and the app version.
+class _SidebarStatus extends SignalWidget {
+  const _SidebarStatus();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final jobs = AppScope.of(context).jobs.jobs.value;
+    final active = jobs.where((job) => job.isActive).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (active.isNotEmpty)
+          TextButton.icon(
+            onPressed: () => showJobsDialog(context),
+            style: TextButton.styleFrom(
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              foregroundColor: AppStatusColors.of(context).info,
+              iconSize: 16,
+              textStyle: theme.textTheme.bodySmall,
+            ),
+            icon: const _JobsActivityIcon(key: ValueKey('statusBarJobsIndicator')),
+            label: Text(
+              '${active.length} · ${active.first.label}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        const UpdatesStatusChip(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+          child: Text(appVersion, style: theme.textTheme.bodySmall),
+        ),
+      ],
+    );
+  }
+}
+
+/// Rotating sync icon shown next to the active-jobs label in the sidebar so
 /// running work is visible at a glance. Honors the OS "disable animations"
 /// accessibility setting with a static icon.
 class _JobsActivityIcon extends StatefulWidget {
@@ -289,8 +376,7 @@ class _JobsActivityIcon extends StatefulWidget {
   State<_JobsActivityIcon> createState() => _JobsActivityIconState();
 }
 
-class _JobsActivityIconState extends State<_JobsActivityIcon>
-    with SingleTickerProviderStateMixin {
+class _JobsActivityIconState extends State<_JobsActivityIcon> with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1400),

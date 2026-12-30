@@ -903,6 +903,49 @@ Profile icons (D-133). Evidence:
 - [x] `release.yml` run [51845197983](https://github.com/mnesarco/FreeCAD-Launcher/actions/runs/51845197983)
   (0.4.20, publishing off) green: AppImage/zip smoke, checksums, `sqlite3.dll` in the zip.
 
+### R-59 (2026-12-30, `redesign2`, uncommitted)
+
+- [x] Parity against `18dfa89`: every localized string and every controller call used in `lib/ui`
+  is still used, none fewer times.
+- [x] New widget tests: list next to detail (Profiles, Addons), tab kept when switching profile,
+  reorder by handle, WCAG AA contrast of the theme colors.
+- [x] Every section rendered with sample data in light and dark at 1280×720, light at 900×600 and
+  dark at 1030×640; no overflow.
+- [x] analyze clean, full suite **864 green (13 skipped)**, `flutter build linux --release` green.
+- [ ] Owner click-through; Windows machine.
+
+### R-60 (2026-12-30, `redesign2`, uncommitted)
+
+- [x] Widget tests: both menu entries, install into the open profile, already-installed error in the
+  dialog, the Python packages question after leaving the tab.
+- [x] analyze clean, full suite **868 green (13 skipped)**, `flutter build linux --release` green.
+- [ ] Owner click-through with a real repository, archive and folder.
+
+### R-61 (2026-12-30, `redesign2`, uncommitted)
+
+- [x] Unit tests: v1 → v10 migration keeps collection items; planner (install, skip, conflict,
+  unusable source); sources survive export/import without local paths; Apply uses the custom source.
+- [x] Widget test: add a repository to a collection, duplicate refused, Apply offers Install and the
+  dependencies checkbox.
+- [x] analyze clean, affected test files green (full suite not run, owner request).
+- [ ] Owner click-through: apply a collection with a real repository, archive and folder.
+
+### R-62 (2026-12-30, `redesign2`, uncommitted)
+
+- [x] Unit tests: version rule, duplicate and `;` paths, migration to v11, launch arguments (missing
+  folders skipped, nothing passed to 1.0.2, duplicate keeps the list).
+- [x] Widget tests: add, duplicate, missing folder and remove in the dialog; button hidden for 1.0.2.
+- [x] analyze clean, affected test files green (full suite not run, owner request).
+- [ ] Owner click-through: a macro from a custom folder shows in FreeCAD's macro dialog.
+
+### Review fixes on R-59..R-61 (2026-12-30, `redesign2`, uncommitted)
+
+- [x] New tests, run against the previous `lib/` where they fail: a catalog item never replaces a
+  custom addon; a resize keeps the Custom form and the open profile tab; another addon opens at the
+  top; the Custom tab still asks and reports after leaving it.
+- [x] analyze clean, affected test files green (full suite not run).
+- [ ] The "Could not save the collection" message has no test.
+
 ## 5. When something fails
 
 1. Capture the job log tail and app logs from `logs/`.

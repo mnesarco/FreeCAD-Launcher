@@ -710,6 +710,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get versionsChannelLegacy => 'Legacy';
 
   @override
+  String get versionsChannelStableHint => 'Released versions, for real work.';
+
+  @override
+  String get versionsChannelRcHint =>
+      'Previews of the next FreeCAD release. They may contain bugs.';
+
+  @override
+  String get versionsChannelWeeklyHint =>
+      'Development builds. Features may break.';
+
+  @override
+  String get versionsChannelLegacyHint =>
+      'Older FreeCAD lines. They work, but no longer receive fixes.';
+
+  @override
   String versionsWeeklyBuild(String date) {
     return 'Weekly $date';
   }
@@ -900,6 +915,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get versionsCustomPythonFailed => 'Could not use that Python';
 
   @override
+  String get versionsVersion => 'Version';
+
+  @override
+  String get versionsArch => 'Architecture';
+
+  @override
   String get versionsPython => 'Python';
 
   @override
@@ -971,9 +992,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addonsCustomArchiveChoose => 'Choose file…';
 
   @override
-  String get addonsCustomArchiveRequired => 'Choose an archive file first';
-
-  @override
   String get addonsCustomDirectoryField => 'Local folder';
 
   @override
@@ -981,9 +999,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addonsCustomDirectoryChoose => 'Choose folder…';
-
-  @override
-  String get addonsCustomDirectoryRequired => 'Choose a folder first';
 
   @override
   String get addonsCustomDirectoryWarning =>
@@ -1128,6 +1143,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bundlesNameTaken => 'A collection with this name already exists.';
+
+  @override
+  String bundlesCustomAlreadyAdded(String name) {
+    return '\"$name\" is already in this collection; remove it first';
+  }
+
+  @override
+  String get bundlesCustomUnavailable =>
+      'Source not available; remove it and add it again';
+
+  @override
+  String get bundlesCustomOtherSource =>
+      'Already installed from another source or branch; remove it first';
 
   @override
   String get bundlesUnknownAddon => 'Not in catalog';
@@ -1370,6 +1398,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addonsAddTitle => 'Add addon to profile';
 
   @override
+  String get addonsAddMore => 'More ways to add';
+
+  @override
+  String get addonsAddFromCatalog => 'From catalog…';
+
+  @override
+  String get addonsAddCustom => 'Custom…';
+
+  @override
+  String addonsCustomAddTitle(String target) {
+    return 'Add custom addon to \"$target\"';
+  }
+
+  @override
+  String addonsCustomAlreadyInstalled(String name) {
+    return '\"$name\" is already installed in this profile; remove it first';
+  }
+
+  @override
   String get addonsInstallTarget => 'Target profile';
 
   @override
@@ -1496,6 +1543,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get macrosAdd => 'Add macro';
+
+  @override
+  String get macrosCustomPaths => 'Custom paths';
+
+  @override
+  String macrosCustomPathsCount(int count) {
+    return 'Custom paths ($count)';
+  }
+
+  @override
+  String get macrosCustomPathsMessage =>
+      'FreeCAD also shows the macros in these folders. Changes apply the next time you launch the profile.';
+
+  @override
+  String get macrosCustomPathsEmpty => 'No custom paths yet.';
+
+  @override
+  String get macrosCustomPathsAdd => 'Add folder…';
+
+  @override
+  String get macrosCustomPathsRemove => 'Remove from the list';
+
+  @override
+  String get macrosCustomPathsMissing => 'Folder not found';
+
+  @override
+  String get macrosCustomPathsDuplicate => 'This folder is already in the list';
+
+  @override
+  String get macrosCustomPathsSeparator =>
+      'FreeCAD does not support folders with \";\" in their path';
+
+  @override
+  String get macrosCustomPathsFailed => 'Could not save the custom paths';
 
   @override
   String get macrosAddTitle => 'Add macro to profile';

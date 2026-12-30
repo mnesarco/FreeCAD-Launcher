@@ -26,6 +26,12 @@ class BundleItems extends Table {
 
   TextColumn get gitRef => text().nullable()();
 
+  TextColumn get source => text().withDefault(const Constant('catalog'))();
+
+  TextColumn get sourceUrl => text().nullable()();
+
+  TextColumn get sourcePath => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {bundleId, addonId};
 }

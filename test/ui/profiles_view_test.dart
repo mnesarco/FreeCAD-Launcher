@@ -14,6 +14,8 @@ import 'package:freecad_launcher/platform/paths.dart';
 import 'package:freecad_launcher/platform/process.dart';
 import 'package:freecad_launcher/state/app_services.dart';
 import 'package:freecad_launcher/ui/addons/addon_icon.dart';
+import 'package:freecad_launcher/ui/profiles/profile_detail_view.dart';
+import 'package:freecad_launcher/ui/profiles/profile_icon_tile.dart';
 import 'package:freecad_launcher/ui/profiles/profiles_view.dart';
 import 'package:freecad_launcher/ui/theme/profile_palette_theme.dart';
 import 'package:path/path.dart' as p;
@@ -114,9 +116,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
 
-    final created = await tester.runAsync(
-      () => services.profilesRepository.getByName('Colored'),
-    );
+    final created = await tester.runAsync(() => services.profilesRepository.getByName('Colored'));
     final purple = profilePalettes.firstWhere((entry) => entry.id == 'purple');
     expect(created!.iconColor, purple.seed);
     expect(created.icon, 'science');
@@ -169,9 +169,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Managed by the launcher'), findsOneWidget);
-    final createButton = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Create'),
-    );
+    final createButton = tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Create'));
     expect(createButton.onPressed, isNull);
   });
 
@@ -202,28 +200,33 @@ void main() {
       expect(find.textContaining('Addons: 1'), findsOneWidget);
     });
 
-    testWidgets('renders the profiles as a grid of cards', (tester) async {
+    testWidgets('renders the profiles as rows with their actions', (tester) async {
       await pumpProfiles(tester);
 
-      expect(find.byType(GridView), findsOneWidget);
-      expect(find.byType(ListView), findsNothing);
-      expect(find.byType(Card), findsOneWidget);
+      expect(find.byType(ReorderableListView), findsOneWidget);
+      expect(find.byIcon(Icons.drag_indicator), findsOneWidget);
       expect(find.byIcon(Icons.play_arrow), findsOneWidget);
       expect(find.byIcon(Icons.more_vert), findsOneWidget);
     });
 
-    testWidgets('accents the card icon and name with the profile palette color', (tester) async {
+    testWidgets('fills only the row icon with the profile palette color', (
+      tester,
+    ) async {
       final profile = await services.profilesRepository.getByName('Dev');
       await services.profilesRepository.setColor(profileId: profile!.id, color: 0xFF6A1B9A);
       await pumpProfiles(tester);
 
       final scheme = profileColorScheme(0xFF6A1B9A, Brightness.light);
       final icon = tester.widget<Icon>(find.byIcon(Icons.workspaces).first);
-      expect(icon.color, scheme.primary);
-      final name = tester.widget<Text>(find.text('Dev'));
-      expect(name.style?.color, scheme.primary);
-      final card = tester.widget<Card>(find.byType(Card));
-      expect(card.color, isNull);
+      expect(icon.color, scheme.onPrimary);
+      final tile = tester.widget<Container>(
+        find.descendant(of: find.byType(ProfileIconTile), matching: find.byType(Container)),
+      );
+      expect((tile.decoration! as BoxDecoration).color, scheme.primary);
+      final launch = tester.widget<IconButton>(
+        find.ancestor(of: find.byIcon(Icons.play_arrow), matching: find.byType(IconButton)),
+      );
+      expect(launch.style?.backgroundColor, isNull);
     });
 
     testWidgets('edit dialog changes the profile color and icon', (tester) async {
@@ -275,9 +278,7 @@ void main() {
       expect(decodeProfileEnvironment(saved!.envVars), {'MY_VAR': '1'});
     });
 
-    testWidgets('summarizes extra badges with an overflow chip in a narrow grid cell', (
-      tester,
-    ) async {
+    testWidgets('summarizes extra badges with an overflow chip in a narrow row', (tester) async {
       await tester.binding.setSurfaceSize(const Size(340, 600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final profile = await services.profilesRepository.getByName('Dev');
@@ -335,7 +336,7 @@ void main() {
       expect(find.textContaining('1.1.3'), findsWidgets);
     });
 
-    testWidgets('accents the detail title with the profile palette color', (tester) async {
+    testWidgets('fills the detail icon with the profile palette color', (tester) async {
       final profile = await services.profilesRepository.getByName('Dev');
       await services.profilesRepository.setColor(profileId: profile!.id, color: 0xFF6A1B9A);
       await pumpProfiles(tester);
@@ -344,8 +345,13 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
 
-      final title = tester.widget<Text>(find.text('Dev'));
-      expect(title.style?.color, profileColorScheme(0xFF6A1B9A, Brightness.light).primary);
+      final tile = tester.widget<Container>(
+        find.descendant(of: find.byType(ProfileIconTile), matching: find.byType(Container)),
+      );
+      expect(
+        (tile.decoration! as BoxDecoration).color,
+        profileColorScheme(0xFF6A1B9A, Brightness.light).primary,
+      );
     });
 
     testWidgets('openProfile opens the detail view programmatically', (tester) async {
@@ -390,10 +396,6 @@ void main() {
       services.profiles.launchLogs.value = {profile!.id: logPath};
 
       await pumpProfiles(tester);
-      await tester.tap(find.text('Dev'));
-      for (var frame = 0; frame < 12; frame++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
 
       final logFinder = find.textContaining('launch-Dev.log');
       await tester.ensureVisible(logFinder);
@@ -685,9 +687,9 @@ void main() {
     });
 
     Future<void> dragCard(WidgetTester tester, int from, int to) async {
-      final cards = find.byType(Card);
-      final start = tester.getCenter(cards.at(from));
-      final end = tester.getCenter(cards.at(to));
+      final rows = find.byType(ReorderableDelayedDragStartListener);
+      final start = tester.getCenter(rows.at(from));
+      final end = tester.getCenter(rows.at(to)) + Offset(0, to > from ? 20 : -20);
       final gesture = await tester.startGesture(start);
       await tester.pump(const Duration(milliseconds: 600));
       for (var step = 1; step <= 10; step++) {
@@ -714,6 +716,25 @@ void main() {
       );
     });
 
+    testWidgets('reorders profiles with the drag handle', (tester) async {
+      await pumpProfiles(tester);
+      final handles = find.byIcon(Icons.drag_indicator);
+      final distance = tester.getCenter(handles.at(1)) - tester.getCenter(handles.at(0));
+
+      final gesture = await tester.startGesture(tester.getCenter(handles.at(0)));
+      for (var step = 0; step < 10; step++) {
+        await gesture.moveBy(distance * 0.13);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(
+        [for (final profile in services.profiles.profiles.value) profile.name],
+        ['Second', 'First'],
+      );
+    });
+
     testWidgets('does not reorder while the search filter is active', (tester) async {
       await pumpProfiles(tester);
       await tester.enterText(find.byType(TextField), 's');
@@ -725,6 +746,50 @@ void main() {
         [for (final profile in services.profiles.profiles.value) profile.name],
         ['First', 'Second'],
       );
+    });
+  });
+
+  group('side by side', () {
+    setUp(() async {
+      await services.database.buildsDao.save(sampleBuild());
+      await services.profilesRepository.create(name: 'Dev', buildId: 'build-1');
+      await services.profilesRepository.create(name: 'Prod', buildId: 'build-1');
+    });
+
+    testWidgets('shows the list next to the selected profile on wide windows', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1200, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await pumpProfiles(tester);
+
+      String shown() => tester.widget<ProfileDetailView>(find.byType(ProfileDetailView)).profileId;
+      final profiles = services.profiles.profiles.value;
+      expect(shown(), profiles.first.id);
+      expect(find.byTooltip('Back'), findsNothing);
+
+      // The open tab stays when another profile is selected, with that profile's data.
+      await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Python')));
+      await tester.pumpAndSettle();
+      await services.database.pythonPackagesDao.save(
+        samplePackage(profileId: profiles.last.id, name: 'numpy', version: '1.26.4'),
+      );
+      await tester.tap(find.text('Prod'));
+      await tester.pumpAndSettle();
+      expect(shown(), profiles.last.id);
+      expect(find.text('numpy'), findsOneWidget);
+
+      // Crossing the layout limit keeps the open tab.
+      for (final width in [700.0, 1200.0]) {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        await tester.pumpAndSettle();
+        expect(find.text('numpy'), findsOneWidget);
+      }
+
+      // Searching filters the list and leaves the detail alone.
+      await tester.enterText(find.byType(TextField), 'dev');
+      await tester.pumpAndSettle();
+      expect(shown(), profiles.last.id);
+      expect(find.text('Dev'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 

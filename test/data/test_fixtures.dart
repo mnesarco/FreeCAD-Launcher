@@ -125,7 +125,7 @@ BundleItem sampleBundleItem({
   String addonId = 'A2plus',
   String? gitRef = 'master',
 }) {
-  return BundleItem(bundleId: bundleId, addonId: addonId, gitRef: gitRef);
+  return BundleItem(bundleId: bundleId, addonId: addonId, gitRef: gitRef, source: 'catalog');
 }
 
 Macro sampleMacro({

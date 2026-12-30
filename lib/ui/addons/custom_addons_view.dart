@@ -9,15 +9,15 @@ import 'package:signals_flutter/signals_flutter.dart';
 import 'package:freecad_launcher/core/result.dart';
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/domain/addons/addon_dependencies.dart';
-import 'package:freecad_launcher/domain/addons/addon_id_rules.dart';
 import 'package:freecad_launcher/domain/addons/addon_source.dart';
-import 'package:freecad_launcher/domain/addons/repository_archive.dart';
 import 'package:freecad_launcher/l10n/gen/app_localizations.dart';
 import 'package:freecad_launcher/state/app_services.dart';
 import 'package:freecad_launcher/ui/addons/addon_dependencies_dialog.dart';
 import 'package:freecad_launcher/ui/addons/addon_install_warnings_dialog.dart';
+import 'package:freecad_launcher/ui/addons/custom_addon_form.dart';
 import 'package:freecad_launcher/ui/widgets/empty_state.dart';
 import 'package:freecad_launcher/ui/widgets/form_row.dart';
+import 'package:freecad_launcher/ui/widgets/master_detail.dart';
 
 class CustomAddonsTab extends SignalStatefulWidget {
   const CustomAddonsTab({super.key});
@@ -26,38 +26,21 @@ class CustomAddonsTab extends SignalStatefulWidget {
   State<CustomAddonsTab> createState() => _CustomAddonsTabState();
 }
 
-class _CustomAddonsTabState extends State<CustomAddonsTab> with SingleTickerProviderStateMixin {
-  final TextEditingController _repositoryController = TextEditingController();
-  final TextEditingController _refController = TextEditingController(text: 'main');
-  late final TabController _sourceTabs = TabController(length: 3, vsync: this);
-
+class _CustomAddonsTabState extends State<CustomAddonsTab> {
   String? _profileId;
-  XFile? _archive;
-  String? _directoryPath;
   bool _busy = false;
   String? _error;
 
-  @override
-  void initState() {
-    super.initState();
-    _repositoryController.addListener(_handleFormChanged);
-    _refController.addListener(_handleFormChanged);
-  }
+  /// Keeps what the user typed when a resize switches the layout.
+  final GlobalKey _formKey = GlobalKey();
 
-  void _handleFormChanged() {
-    if (mounted) {
-      setState(() {});
-    }
-  }
+  /// Outlives this tab, so leaving it does not cancel a pending question or hide the result.
+  late BuildContext _host;
 
   @override
-  void dispose() {
-    _sourceTabs.dispose();
-    _repositoryController.removeListener(_handleFormChanged);
-    _refController.removeListener(_handleFormChanged);
-    _repositoryController.dispose();
-    _refController.dispose();
-    super.dispose();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _host = Navigator.of(context).context;
   }
 
   @override
@@ -69,6 +52,7 @@ class _CustomAddonsTabState extends State<CustomAddonsTab> with SingleTickerProv
     if (profileId == null || !profiles.any((profile) => profile.id == profileId)) {
       profileId = profiles.isEmpty ? null : profiles.first.id;
     }
+    final target = profileId;
     final installed =
         services.addons.installedAddons.value
             .where((row) => addonSourceFromStorage(row.source).isCustom)
@@ -76,8 +60,9 @@ class _CustomAddonsTabState extends State<CustomAddonsTab> with SingleTickerProv
           ..sort((a, b) => a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()));
     final profileNames = {for (final profile in profiles) profile.id: profile.name};
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    final form = Column(
+      key: _formKey,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (profiles.isEmpty)
           Text(l10n.addonsNoProfiles, style: Theme.of(context).textTheme.bodyMedium)
@@ -107,147 +92,53 @@ class _CustomAddonsTabState extends State<CustomAddonsTab> with SingleTickerProv
           margin: EdgeInsets.zero,
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TabBar(
-                  controller: _sourceTabs,
-                  tabs: [
-                    Tab(text: l10n.addonsCustomTabRepository),
-                    Tab(text: l10n.addonsCustomTabArchive),
-                    Tab(text: l10n.addonsCustomTabDevLink),
-                  ],
+            child: CustomAddonForm(
+              enabled: target != null,
+              busy: _busy,
+              onChanged: () => setState(() => _error = null),
+              onSubmit: (addon) => _run(
+                () => services.addons.installCustom(
+                  addon: addon,
+                  profileId: target!,
+                  onDependencies: (plan) => _askDependencies(plan, addon.addonId),
                 ),
-                const SizedBox(height: 12),
-                ListenableBuilder(
-                  listenable: _sourceTabs,
-                  builder: (context, _) => switch (_sourceTabs.index) {
-                    0 => _RepositoryForm(
-                      repositoryController: _repositoryController,
-                      refController: _refController,
-                      busy: _busy,
-                      enabled: profileId != null && !_busy,
-                      onInstall: profileId == null
-                          ? null
-                          : () => _installRepository(profileId!, l10n),
-                    ),
-                    1 => _ArchiveForm(
-                      archive: _archive,
-                      busy: _busy,
-                      enabled: profileId != null && !_busy,
-                      onChoose: _chooseArchive,
-                      onInstall: profileId == null ? null : () => _installArchive(profileId!, l10n),
-                    ),
-                    _ => _DirectoryForm(
-                      directoryPath: _directoryPath,
-                      busy: _busy,
-                      enabled: profileId != null && !_busy,
-                      onChoose: _chooseDirectory,
-                      onInstall: profileId == null
-                          ? null
-                          : () => _installDirectory(profileId!, l10n),
-                    ),
-                  },
-                ),
-              ],
+                l10n.addonsInstalledMessage,
+                warningsAddonId: addon.addonId,
+                warningsAddonName: addon.addonId,
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        _CustomInstallsCard(
-          l10n: l10n,
-          rows: installed,
-          profileNames: profileNames,
-          busy: _busy,
-          onUpdate: (row) => _updateRepository(row, l10n),
-          onReinstall: (row) => _reinstallArchive(row, l10n),
-          onInstallInProfile: (row) => _installInProfile(row, l10n),
-          onReveal: (row) => _revealTarget(row),
-          onRemove: (row) => _remove(row, l10n),
-        ),
       ],
     );
-  }
-
-  Future<void> _chooseArchive() async {
-    const typeGroup = XTypeGroup(
-      label: 'Addon archives',
-      extensions: ['zip', 'tar.gz', 'tgz', 'tar'],
+    final installs = _CustomInstallsCard(
+      l10n: l10n,
+      rows: installed,
+      profileNames: profileNames,
+      busy: _busy,
+      onUpdate: (row) => _updateRepository(row, l10n),
+      onReinstall: (row) => _reinstallArchive(row, l10n),
+      onInstallInProfile: (row) => _installInProfile(row, l10n),
+      onReveal: (row) => _revealTarget(row),
+      onRemove: (row) => _remove(row, l10n),
     );
-    final file = await openFile(acceptedTypeGroups: [typeGroup]);
-    if (file == null || !mounted) {
-      return;
-    }
-    setState(() {
-      _archive = file;
-      _error = null;
-    });
-  }
-
-  Future<void> _chooseDirectory() async {
-    final path = await getDirectoryPath();
-    if (path == null || !mounted) {
-      return;
-    }
-    setState(() {
-      _directoryPath = path;
-      _error = null;
-    });
-  }
-
-  Future<void> _installRepository(String profileId, AppLocalizations l10n) {
-    final url = _repositoryController.text;
-    final addonId = addonIdFromRepositoryUrl(url);
-    final name = addonId ?? l10n.addonsTabCustom;
-    return _run(
-      () => AppScope.of(context).addons.installFromRepository(
-        repositoryUrl: url,
-        gitRef: _refController.text,
-        profileId: profileId,
-        onDependencies: (plan) => _askDependencies(plan, name),
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: constraints.maxWidth < masterDetailWidth
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [form, const SizedBox(height: 16), installs],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: form),
+                  const SizedBox(width: 20),
+                  Expanded(child: installs),
+                ],
+              ),
       ),
-      l10n.addonsInstalledMessage,
-      warningsAddonId: addonId,
-      warningsAddonName: name,
-    );
-  }
-
-  Future<void> _installArchive(String profileId, AppLocalizations l10n) {
-    final archive = _archive;
-    if (archive == null) {
-      setState(() => _error = l10n.addonsCustomArchiveRequired);
-      return Future.value();
-    }
-    final addonId = addonIdFromArchivePath(archive.path);
-    final name = addonId ?? l10n.addonsTabCustom;
-    return _run(
-      () => AppScope.of(context).addons.installFromArchive(
-        archivePath: archive.path,
-        profileId: profileId,
-        onDependencies: (plan) => _askDependencies(plan, name),
-      ),
-      l10n.addonsInstalledMessage,
-      warningsAddonId: addonId,
-      warningsAddonName: name,
-    );
-  }
-
-  Future<void> _installDirectory(String profileId, AppLocalizations l10n) {
-    final directoryPath = _directoryPath;
-    if (directoryPath == null) {
-      setState(() => _error = l10n.addonsCustomDirectoryRequired);
-      return Future.value();
-    }
-    final addonId = addonIdFromDirectory(directoryPath);
-    return _run(
-      () => AppScope.of(context).addons.installFromDirectory(
-        sourcePath: directoryPath,
-        profileId: profileId,
-        onDependencies: (plan) => _askDependencies(plan, addonId),
-      ),
-      l10n.addonsInstalledMessage,
-      warningsAddonId: addonId,
-      warningsAddonName: addonId,
     );
   }
 
@@ -386,10 +277,10 @@ class _CustomAddonsTabState extends State<CustomAddonsTab> with SingleTickerProv
   }
 
   Future<AddonDependencySelection?> _askDependencies(AddonDependencyPlan plan, String addonName) {
-    if (!mounted) {
+    if (!_host.mounted) {
       return Future.value();
     }
-    return showAddonDependenciesDialog(context, addonName: addonName, plan: plan);
+    return showAddonDependenciesDialog(_host, addonName: addonName, plan: plan);
   }
 
   Future<void> _run(
@@ -402,213 +293,30 @@ class _CustomAddonsTabState extends State<CustomAddonsTab> with SingleTickerProv
       _busy = true;
       _error = null;
     });
+    final addons = AppScope.of(context).addons;
+    final messenger = ScaffoldMessenger.of(context);
     final result = await action();
-    if (!mounted) {
+    if (!_host.mounted) {
       return;
     }
-    setState(() => _busy = false);
+    if (mounted) {
+      setState(() => _busy = false);
+    }
     result.fold((_) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(successMessage)));
+      messenger.showSnackBar(SnackBar(content: Text(successMessage)));
       final warnings = warningsAddonId == null
           ? const <String>[]
-          : AppScope.of(context).addons.installWarnings.value[warningsAddonId] ?? const <String>[];
-      if (warnings.isNotEmpty && warningsAddonName != null && mounted) {
-        showAddonInstallWarningsDialog(context, addonName: warningsAddonName, warnings: warnings);
+          : addons.installWarnings.value[warningsAddonId] ?? const <String>[];
+      if (warnings.isNotEmpty && warningsAddonName != null) {
+        showAddonInstallWarningsDialog(_host, addonName: warningsAddonName, warnings: warnings);
       }
-    }, (error) => setState(() => _error = error.message));
-  }
-}
-
-class _RepositoryForm extends StatelessWidget {
-  const _RepositoryForm({
-    required this.repositoryController,
-    required this.refController,
-    required this.busy,
-    required this.enabled,
-    required this.onInstall,
-  });
-
-  final TextEditingController repositoryController;
-  final TextEditingController refController;
-  final bool busy;
-  final bool enabled;
-  final VoidCallback? onInstall;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final resolution = resolveRepositoryArchive(repositoryController.text, refController.text);
-    String? resolvedText;
-    if (repositoryController.text.trim().isNotEmpty) {
-      final uri = resolution.uri;
-      resolvedText = uri == null
-          ? _resolutionError(l10n, resolution.issue!)
-          : l10n.addonsCustomRepoResolved(uri.toString());
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        FormRow(
-          label: l10n.addonsCustomRepoUrl,
-          icon: Icons.link,
-          field: FormTextField(
-            controller: repositoryController,
-            hintText: l10n.addonsCustomRepoUrlHint,
-            enabled: !busy,
-          ),
-        ),
-        FormRow(
-          label: l10n.addonsCustomRepoRef,
-          icon: Icons.call_split,
-          field: FormTextField(
-            controller: refController,
-            hintText: l10n.addonsCustomRepoRefHint,
-            enabled: !busy,
-          ),
-        ),
-        if (resolvedText != null)
-          Padding(
-            padding: const EdgeInsets.only(left: formLabelWidth + 12, bottom: 8),
-            child: Text(
-              resolvedText,
-              style: Theme.of(context).textTheme.bodySmall,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton.icon(
-            onPressed: enabled ? onInstall : null,
-            icon: busy
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.download_outlined),
-            label: Text(l10n.addonsInstall),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ArchiveForm extends StatelessWidget {
-  const _ArchiveForm({
-    required this.archive,
-    required this.busy,
-    required this.enabled,
-    required this.onChoose,
-    required this.onInstall,
-  });
-
-  final XFile? archive;
-  final bool busy;
-  final bool enabled;
-  final VoidCallback onChoose;
-  final VoidCallback? onInstall;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        FormRow(
-          label: l10n.addonsCustomArchiveField,
-          icon: Icons.folder_zip_outlined,
-          field: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  archive?.path ?? l10n.addonsCustomArchiveHint,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: busy ? null : onChoose,
-                icon: const Icon(Icons.folder_open, size: 16),
-                label: Text(l10n.addonsCustomArchiveChoose),
-              ),
-            ],
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton.icon(
-            onPressed: enabled && archive != null ? onInstall : null,
-            icon: const Icon(Icons.download_outlined),
-            label: Text(l10n.addonsInstall),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _DirectoryForm extends StatelessWidget {
-  const _DirectoryForm({
-    required this.directoryPath,
-    required this.busy,
-    required this.enabled,
-    required this.onChoose,
-    required this.onInstall,
-  });
-
-  final String? directoryPath;
-  final bool busy;
-  final bool enabled;
-  final VoidCallback onChoose;
-  final VoidCallback? onInstall;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        FormRow(
-          label: l10n.addonsCustomDirectoryField,
-          icon: Icons.developer_mode,
-          field: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  directoryPath ?? l10n.addonsCustomDirectoryHint,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: busy ? null : onChoose,
-                icon: const Icon(Icons.folder_open, size: 16),
-                label: Text(l10n.addonsCustomDirectoryChoose),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(left: formLabelWidth + 12, bottom: 8),
-          child: Text(
-            l10n.addonsCustomDirectoryWarning,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton.icon(
-            onPressed: enabled && directoryPath != null ? onInstall : null,
-            icon: const Icon(Icons.link),
-            label: Text(l10n.addonsInstall),
-          ),
-        ),
-      ],
-    );
+    }, (error) {
+      if (mounted) {
+        setState(() => _error = error.message);
+      } else {
+        messenger.showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    });
   }
 }
 
@@ -659,12 +367,7 @@ class _CustomInstallsCard extends StatelessWidget {
     final source = addonSourceFromStorage(row.source);
     final subtitle = [
       if ((row.version ?? '').isNotEmpty) 'v${row.version}',
-      switch (source) {
-        AddonSource.repo => l10n.addonsCustomSourceRepo,
-        AddonSource.zip => l10n.addonsCustomSourceArchive,
-        AddonSource.symlink => l10n.addonsCustomSourceLink,
-        AddonSource.catalog => '',
-      },
+      customSourceName(l10n, source),
       profileNames[row.profileId] ?? '',
     ].where((part) => part.isNotEmpty).join('  ·  ');
     return ListTile(
@@ -774,7 +477,7 @@ class _SectionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: Theme.of(context).textTheme.titleSmall),
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
             ...children,
           ],
@@ -782,13 +485,4 @@ class _SectionCard extends StatelessWidget {
       ),
     );
   }
-}
-
-String _resolutionError(AppLocalizations l10n, ArchiveResolutionIssue issue) {
-  return switch (issue) {
-    ArchiveResolutionIssue.invalidUrl => l10n.addonsCustomInvalidUrl,
-    ArchiveResolutionIssue.unsupportedScheme => l10n.addonsCustomUnsupportedScheme,
-    ArchiveResolutionIssue.unsupportedHost => l10n.addonsCustomUnsupportedHost,
-    ArchiveResolutionIssue.missingRef => l10n.addonsCustomMissingRef,
-  };
 }

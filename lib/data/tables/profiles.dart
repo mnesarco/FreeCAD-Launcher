@@ -17,6 +17,9 @@ class Profiles extends Table {
   /// JSON object of user-defined environment variables (D-132).
   TextColumn get envVars => text().nullable()();
 
+  /// JSON list of extra macro folders passed to FreeCAD at launch (D-138).
+  TextColumn get macroPaths => text().nullable()();
+
   TextColumn get buildId => text().references(Builds, #id, onDelete: KeyAction.restrict)();
 
   TextColumn get pythonVersion => text()();

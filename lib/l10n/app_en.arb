@@ -301,6 +301,10 @@
   "versionsChannelRc": "RC",
   "versionsChannelWeekly": "Weekly",
   "versionsChannelLegacy": "Legacy",
+  "versionsChannelStableHint": "Released versions, for real work.",
+  "versionsChannelRcHint": "Previews of the next FreeCAD release. They may contain bugs.",
+  "versionsChannelWeeklyHint": "Development builds. Features may break.",
+  "versionsChannelLegacyHint": "Older FreeCAD lines. They work, but no longer receive fixes.",
   "versionsWeeklyBuild": "Weekly {date}",
   "@versionsWeeklyBuild": {
     "placeholders": {
@@ -373,6 +377,8 @@
   "versionsCustomPythonSkip": "Skip",
   "versionsCustomPythonSaved": "Python interpreter saved",
   "versionsCustomPythonFailed": "Could not use that Python",
+  "versionsVersion": "Version",
+  "versionsArch": "Architecture",
   "versionsPython": "Python",
   "versionsSize": "Size",
   "addonsEmptyTitle": "No addons installed",
@@ -400,11 +406,9 @@
   "addonsCustomArchiveField": "Archive file",
   "addonsCustomArchiveHint": "Choose a .zip or .tar.gz file",
   "addonsCustomArchiveChoose": "Choose file…",
-  "addonsCustomArchiveRequired": "Choose an archive file first",
   "addonsCustomDirectoryField": "Local folder",
   "addonsCustomDirectoryHint": "Choose an addon working copy",
   "addonsCustomDirectoryChoose": "Choose folder…",
-  "addonsCustomDirectoryRequired": "Choose a folder first",
   "addonsCustomDirectoryWarning": "The folder is linked live: changes are picked up by FreeCAD immediately, and removing the addon deletes only the link.",
   "addonsCustomInstalledTitle": "Custom addons",
   "addonsCustomEmptyTitle": "No custom addons",
@@ -460,6 +464,14 @@
   "bundlesNameEmpty": "Enter a name.",
   "bundlesNameTooLong": "Name is too long (max 64 characters).",
   "bundlesNameTaken": "A collection with this name already exists.",
+  "bundlesCustomAlreadyAdded": "\"{name}\" is already in this collection; remove it first",
+  "@bundlesCustomAlreadyAdded": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "bundlesCustomUnavailable": "Source not available; remove it and add it again",
+  "bundlesCustomOtherSource": "Already installed from another source or branch; remove it first",
   "bundlesUnknownAddon": "Not in catalog",
   "bundlesApply": "Apply",
   "bundlesApplyTitle": "Apply collection",
@@ -578,6 +590,21 @@
   "addonsInstall": "Install",
   "addonsAdd": "Add addon",
   "addonsAddTitle": "Add addon to profile",
+  "addonsAddMore": "More ways to add",
+  "addonsAddFromCatalog": "From catalog…",
+  "addonsAddCustom": "Custom…",
+  "addonsCustomAddTitle": "Add custom addon to \"{target}\"",
+  "@addonsCustomAddTitle": {
+    "placeholders": {
+      "target": {"type": "String"}
+    }
+  },
+  "addonsCustomAlreadyInstalled": "\"{name}\" is already installed in this profile; remove it first",
+  "@addonsCustomAlreadyInstalled": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
   "addonsSearchHint": "Search addons, use #tag",
   "addonsInstallTarget": "Target profile",
   "addonsInstallFailed": "Install failed",
@@ -626,6 +653,21 @@
   "macrosRefresh": "Refresh",
   "macrosInstall": "Install",
   "macrosAdd": "Add macro",
+  "macrosCustomPaths": "Custom paths",
+  "macrosCustomPathsCount": "Custom paths ({count})",
+  "@macrosCustomPathsCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "macrosCustomPathsMessage": "FreeCAD also shows the macros in these folders. Changes apply the next time you launch the profile.",
+  "macrosCustomPathsEmpty": "No custom paths yet.",
+  "macrosCustomPathsAdd": "Add folder…",
+  "macrosCustomPathsRemove": "Remove from the list",
+  "macrosCustomPathsMissing": "Folder not found",
+  "macrosCustomPathsDuplicate": "This folder is already in the list",
+  "macrosCustomPathsSeparator": "FreeCAD does not support folders with \";\" in their path",
+  "macrosCustomPathsFailed": "Could not save the custom paths",
   "macrosAddTitle": "Add macro to profile",
   "macrosSelectProfile": "Select the target profile",
   "macrosInstalledMessage": "Macro installed",

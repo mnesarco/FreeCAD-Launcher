@@ -6,8 +6,7 @@ import 'package:freecad_launcher/app.dart';
 import 'package:freecad_launcher/data/catalog/addon_catalog.dart';
 import 'package:freecad_launcher/data/catalog/macro_catalog.dart';
 import 'package:freecad_launcher/data/catalog/news_feed.dart';
-import 'package:freecad_launcher/data/catalog/releases_catalog.dart'
-    show CatalogFreshness;
+import 'package:freecad_launcher/data/catalog/releases_catalog.dart' show CatalogFreshness;
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/platform/addon_installer.dart';
 import 'package:freecad_launcher/platform/downloader.dart';
@@ -47,10 +46,7 @@ void main() {
           ),
           dao: database.catalogCacheDao,
           cacheDirectory: '/tmp/freecad_launcher_a11y/addons',
-        )..result = const AddonCatalogResult(
-          addons: [],
-          freshness: CatalogFreshness.fresh,
-        ),
+        )..result = const AddonCatalogResult(addons: [], freshness: CatalogFreshness.fresh),
       ),
       macrosController: MacrosController(
         database: database,
@@ -89,10 +85,7 @@ void main() {
 
   Future<void> checkSection(WidgetTester tester, String label) async {
     await tester.tap(
-      find.descendant(
-        of: find.byType(NavigationRail),
-        matching: find.text(label),
-      ),
+      find.descendant(of: find.byKey(const ValueKey('sidebar')), matching: find.text(label)),
     );
     await tester.pumpAndSettle();
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -102,14 +95,7 @@ void main() {
 
   testWidgets('screens pass the a11y guidelines', (tester) async {
     await pumpApp(tester);
-    for (final label in [
-      'Home',
-      'Profiles',
-      'Versions',
-      'Addons',
-      'Macros',
-      'Settings',
-    ]) {
+    for (final label in ['Home', 'Profiles', 'Versions', 'Addons', 'Macros', 'Settings']) {
       await checkSection(tester, label);
     }
   });

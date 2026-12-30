@@ -36,7 +36,7 @@ isolated profiles.
   private XDG and temporary directories; your `HOME` is left untouched), so nothing touches your
   global FreeCAD setup.
 - **Job** — any download/install/uninstall runs through a shared job queue with progress,
-  cancel/retry and logs, visible in the status bar.
+  cancel/retry and logs, visible at the foot of the sidebar.
 
 ## Installing the launcher
 
@@ -143,30 +143,30 @@ news feed with a short excerpt of each post (URL configurable in Settings).
 
 - **New profile** from the Profiles header; name rules: trimmed, 1–64 characters, unique.
 - The build list only offers installed builds with a detected Python.
-- Edit (pencil on the profile detail page), duplicate (kebab menu; config only by default, or
+- Edit (pencil on the profile detail), duplicate (kebab menu; config only by default, or
   with payload), delete (removes the profile directory and database rows; shared builds are not
   affected).
 
 ### Find a profile
 
-- The search box above the list filters the cards by name as you type (case-insensitive); the
+- The search box above the list filters the profiles by name as you type (case-insensitive); the
   clear button shows all profiles again. `Ctrl/Cmd+F` focuses the search.
 
 ### Reorder profiles
 
-- Press and hold a profile card, then drag it to a new position in the grid. The order is saved
+- Drag a profile by its handle (left edge), or press and hold the row and drag. The order is saved
   and used everywhere profiles are listed (including the CLI `list`). Reordering is disabled
   while the search box has text; clear it first.
 
 ### Profile colors and icons
 
-- Every profile gets a color that accents its card name, icon and Launch button (and the detail
-  page title), so a large grid is easy to scan. New profiles receive the first unused palette
+- Every profile gets a color that fills its icon and Launch button (in the list, the detail and
+  Home), so a long list is easy to scan. New profiles receive the first unused palette
   color automatically; use the **Color** swatch row in the create/edit dialog to change it. The
   color is included in exported manifests and comes back on import.
-- The **Icon** row above the colors picks the glyph shown on the card, the detail page header and
-  the Home recent cards: 16 curated icons (Workspaces is the default) tinted with the profile
-  color. The icon is copied when you duplicate a profile and is included in exported manifests.
+- The **Icon** row above the colors picks the glyph shown in the list, the detail header and
+  the Home recent cards: 16 curated icons (Workspaces is the default) on a tile in the
+  profile color. The icon is copied when you duplicate a profile and is included in exported manifests.
 
 ### Profile environment variables
 
@@ -180,15 +180,19 @@ news feed with a short excerpt of each post (URL configurable in Settings).
   unless you accept that. They are copied when duplicating a profile and included in exported
   manifests.
 
-### The profile detail page
+### The profile detail
+
+In a wide window the selected profile opens next to the list; in a narrow one it replaces the list
+and **Back** returns to it.
 
 - **Overview** — build, channel, Python, health, paths and config file state.
-- **Addons / Python / Macros** — per-profile content (see below). Adding an addon or macro from
+- **Addons / Python / Macros** — per-profile content (see below). The arrow next to **Add addon**
+  offers **Custom…** to install from a repository, an archive or a local folder into this profile. Adding an addon or macro from
   these tabs opens the jobs dialog automatically so you can follow the work; closing it any time
   leaves the job running in the background.
 - **Config / Backups** — config snapshots and restore.
 - **Launch** — starts FreeCAD; while running, a **Running** badge appears (and on the profile
-  card) with a live log path. The badge clears when the process exits.
+  row) with a live log path. The badge clears when the process exits.
 - **Show launch command** (terminal icon) — the exact executable, arguments and environment
   overrides, ready to copy. You can run the printed POSIX command in a shell to reproduce a
   launch.
@@ -270,20 +274,25 @@ installed into the chosen profile from the same source (repository re-fetch, the
 or pick the file again if it moved — or a second link to the same working copy). Profiles that
 already have the addon are not offered.
 
-Custom addons are excluded from catalog update checks and collections, and profile manifest
-import skips them (they cannot be reinstalled from JSON).
+Custom addons are excluded from catalog update checks, and profile manifest import skips them.
+Collections can include them (see below).
 
 ## Collections (bundles)
 
 Collections are named lists of addons with optional branch pins, used to reproduce a setup.
 
-- Create/edit a collection; seed it from a profile's installed addons or add entries via the
-  catalog picker.
+- Create/edit a collection; seed it from a profile's installed addons or add entries with
+  **Add addon**: a click opens the catalog, its arrow also offers **Custom…** (repository, archive or
+  dev link). This only saves the source; the addon is installed when you apply the collection.
 - **Apply** to a profile: a preview shows install/update/skip/unavailable actions (pinned
   addons and up-to-date ones are skipped), then runs sequentially through the job queue with a
   summary; dependency consent is requested once (dependent addons and required Python packages;
   optional dependencies are not offered in the batch flow).
-- **Export/import** as JSON. Imports validate the format, skip malformed entries, deduplicate
+- Custom addons already installed from the same source are skipped (use **Update** in the Custom
+  tab to fetch newer code). If the profile has the same addon from another source or branch, it is
+  not touched: remove it first.
+- **Export/import** as JSON. Repository addons keep their URL and branch; archives and dev links are
+  exported without their local path and must be added again after an import. Imports validate the format, skip malformed entries, deduplicate
   and report addon ids that are not in the current catalog.
 
 ## Python packages
@@ -307,7 +316,10 @@ Collections are named lists of addons with optional branch pins, used to reprodu
 - **Installed** lists macros per profile (name, size, date) with open/reveal/delete actions.
   Deleting removes the file from the profile.
 - Macros live in `<profile>/Macros/`; the launcher rewrites FreeCAD's `MacroPath` preference at
-  launch so FreeCAD sees exactly that directory.
+  launch so FreeCAD uses that directory.
+- **Custom paths** (profile → Macros, FreeCAD 1.1.0 or newer and custom builds) adds folders whose
+  macros FreeCAD also shows. They are used from the next launch, are not listed in the launcher and
+  are not part of an exported profile. FreeCAD can also load Python modules from them.
 - Use *Open with editor* / *Reveal in file manager* to edit or inspect a macro outside the
   launcher.
 
@@ -328,7 +340,7 @@ newest per addon). Close FreeCAD before restoring a snapshot or deleting its pro
 
 Manifest export/import recreates a profile on another machine without copying payloads:
 
-- **Export manifest** (profile card kebab or detail page) writes a JSON file with the profile
+- **Export manifest** (profile row kebab or detail) writes a JSON file with the profile
   name, build version/channel, embedded `user.cfg`/`system.cfg` text (≤ 4 MiB each), installed
   addons (with branch and pinned state) and Python package specs.
 - **Import manifest** (Profiles header) previews the contents, resolves the build by
@@ -456,14 +468,14 @@ the error is written to the log.
 ### FreeCAD does not launch
 
 - The launcher refuses to launch unhealthy builds; fix or rebind the profile's build first.
-- Read the launch log (Running card / `<data>/logs/launch-*.log`) and the app log.
+- Read the launch log (Running row / `<data>/logs/launch-*.log`) and the app log.
 - If the profile's FreeCAD exits immediately, launch it once from a terminal using
   **Show launch command** to see the raw output.
 
 ### An addon or pip install fails
 
-- Open the job's log from the jobs dialog (status bar) for the full pip/extraction output.
-- Check the profile has a detected Python (profile card / Overview).
+- Open the job's log from the jobs dialog (foot of the sidebar) for the full pip/extraction output.
+- Check the profile has a detected Python (profile row / Overview).
 - Requirements installs run in the profile only; conflicts with FreeCAD's bundled modules can
   break addons — the consent dialog exists for that reason.
 

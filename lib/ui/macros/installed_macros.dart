@@ -17,9 +17,17 @@ import 'package:freecad_launcher/ui/macros/macro_picker_dialog.dart';
 import 'package:freecad_launcher/ui/widgets/empty_state.dart';
 
 class InstalledMacrosList extends SignalStatefulWidget {
-  const InstalledMacrosList({super.key, required this.profileId, this.showJobs = false});
+  const InstalledMacrosList({
+    super.key,
+    required this.profileId,
+    this.showJobs = false,
+    this.secondaryAction,
+  });
 
   final String profileId;
+
+  /// Shown before **Add macro**.
+  final Widget? secondaryAction;
 
   /// Auto-opens the jobs dialog when an install starts (profile detail tabs,
   /// D-127); disabled for the global Macros screen.
@@ -49,23 +57,29 @@ class _InstalledMacrosListState extends State<InstalledMacrosList> {
     final controller = AppScope.of(context).macros;
     final installed = controller.installedMacros.value;
     final catalog = controller.macros.value;
-    final catalogByFileName = {
-      for (final entry in catalog) entry.fileName: entry,
-    };
+    final catalogByFileName = {for (final entry in catalog) entry.fileName: entry};
     final rows = installed.where((row) => row.profileId == widget.profileId).toList();
 
-    final addAction = FilledButton.tonalIcon(
-      onPressed: () => _addMacro(context),
-      icon: const Icon(Icons.add),
-      label: Text(l10n.macrosAdd),
+    final addAction = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      alignment: WrapAlignment.end,
+      children: [
+        ?widget.secondaryAction,
+        FilledButton.tonalIcon(
+          onPressed: () => _addMacro(context),
+          icon: const Icon(Icons.add),
+          label: Text(l10n.macrosAdd),
+        ),
+      ],
     );
 
     return Column(
       children: [
         if (rows.isNotEmpty) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Row(children: [const Spacer(), addAction]),
+            padding: const EdgeInsets.fromLTRB(20, 12, 16, 0),
+            child: Align(alignment: Alignment.centerRight, child: addAction),
           ),
           const SizedBox(height: 8),
         ],
@@ -77,8 +91,9 @@ class _InstalledMacrosListState extends State<InstalledMacrosList> {
                   message: l10n.macrosEmptyMessage,
                   action: addAction,
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                  separatorBuilder: (context, index) => const Divider(),
                   itemCount: rows.length,
                   itemBuilder: (context, index) => InstalledMacroTile(
                     macro: rows[index],
@@ -106,10 +121,7 @@ class _InstalledMacrosListState extends State<InstalledMacrosList> {
     if (entry == null || !context.mounted) {
       return;
     }
-    final installFuture = services.macros.install(
-      name: entry.name,
-      profileId: widget.profileId,
-    );
+    final installFuture = services.macros.install(name: entry.name, profileId: widget.profileId);
     if (widget.showJobs && context.mounted) {
       unawaited(showJobsDialog(context));
     }
@@ -118,12 +130,9 @@ class _InstalledMacrosListState extends State<InstalledMacrosList> {
       return;
     }
     result.fold(
-      (_) => messenger.showSnackBar(
-        SnackBar(content: Text(l10n.macrosInstalledMessage)),
-      ),
-      (error) => messenger.showSnackBar(
-        SnackBar(content: Text('${l10n.macrosInstallFailed}: $error')),
-      ),
+      (_) => messenger.showSnackBar(SnackBar(content: Text(l10n.macrosInstalledMessage))),
+      (error) =>
+          messenger.showSnackBar(SnackBar(content: Text('${l10n.macrosInstallFailed}: $error'))),
     );
   }
 }
@@ -147,39 +156,36 @@ class InstalledMacroTile extends StatelessWidget {
     final services = AppScope.of(context);
     final path = p.join(services.paths.profilePaths(profileId).macros, macro.fileName);
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: MacroIcon(macro: catalogEntry),
-        title: Text(macro.name),
-        subtitle: Text(
-          [
-            if (macro.sizeBytes != null) formatBytes(macro.sizeBytes!),
-            _date(macro.updatedAt),
-            if ((macro.license ?? '').isNotEmpty) macro.license!,
-          ].join('  ·  '),
-          style: theme.textTheme.bodySmall,
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.open_in_new),
-              tooltip: l10n.macrosOpen,
-              onPressed: () => _run(context, () => services.fileActions.open(path)),
-            ),
-            IconButton(
-              icon: const Icon(Icons.folder_open_outlined),
-              tooltip: l10n.macrosReveal,
-              onPressed: () => _run(context, () => services.fileActions.reveal(path)),
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
-              tooltip: l10n.macrosDelete,
-              onPressed: () => _delete(context),
-            ),
-          ],
-        ),
+    return ListTile(
+      leading: MacroIcon(macro: catalogEntry),
+      title: Text(macro.name),
+      subtitle: Text(
+        [
+          if (macro.sizeBytes != null) formatBytes(macro.sizeBytes!),
+          _date(macro.updatedAt),
+          if ((macro.license ?? '').isNotEmpty) macro.license!,
+        ].join('  ·  '),
+        style: theme.textTheme.bodySmall,
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.open_in_new),
+            tooltip: l10n.macrosOpen,
+            onPressed: () => _run(context, () => services.fileActions.open(path)),
+          ),
+          IconButton(
+            icon: const Icon(Icons.folder_open_outlined),
+            tooltip: l10n.macrosReveal,
+            onPressed: () => _run(context, () => services.fileActions.reveal(path)),
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            tooltip: l10n.macrosDelete,
+            onPressed: () => _delete(context),
+          ),
+        ],
       ),
     );
   }
@@ -190,9 +196,7 @@ class InstalledMacroTile extends StatelessWidget {
     try {
       await action();
     } on Object catch (error) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('${l10n.macrosActionFailed}: $error')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('${l10n.macrosActionFailed}: $error')));
     }
   }
 
@@ -220,15 +224,11 @@ class InstalledMacroTile extends StatelessWidget {
     if (!(confirmed ?? false)) {
       return;
     }
-    final result = await services.macros.delete(
-      profileId: profileId,
-      fileName: macro.fileName,
-    );
+    final result = await services.macros.delete(profileId: profileId, fileName: macro.fileName);
     result.fold(
       (_) => messenger.showSnackBar(SnackBar(content: Text(l10n.macrosDeleted))),
-      (error) => messenger.showSnackBar(
-        SnackBar(content: Text('${l10n.macrosDeleteFailed}: $error')),
-      ),
+      (error) =>
+          messenger.showSnackBar(SnackBar(content: Text('${l10n.macrosDeleteFailed}: $error'))),
     );
   }
 

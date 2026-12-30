@@ -4,14 +4,21 @@ import 'dart:convert';
 
 import 'package:freecad_launcher/core/errors.dart';
 import 'package:freecad_launcher/core/result.dart';
+import 'package:freecad_launcher/domain/addons/addon_source.dart';
 
 const int bundleSchemaVersion = 1;
 
 class BundleJsonItem {
-  const BundleJsonItem({required this.addonId, this.gitRef});
+  const BundleJsonItem({required this.addonId, this.gitRef, this.custom});
 
   final String addonId;
   final String? gitRef;
+  final CustomAddon? custom;
+
+  bool isResolved(Set<String> catalogIds) {
+    final custom = this.custom;
+    return custom == null ? catalogIds.contains(addonId) : hasUsableSource(custom);
+  }
 }
 
 class BundleJson {
@@ -28,7 +35,16 @@ String encodeBundleJson(BundleJson bundle) {
     'name': bundle.name,
     if ((bundle.description ?? '').isNotEmpty) 'description': bundle.description,
     'addons': [
-      for (final item in bundle.items) {'id': item.addonId, 'git_ref': item.gitRef},
+      for (final item in bundle.items)
+        {
+          'id': item.addonId,
+          'git_ref': item.gitRef,
+          // Local paths stay out: they mean nothing elsewhere and reveal the user's folders.
+          if (item.custom case final custom?) ...{
+            'source': custom.source.name,
+            if (custom.url != null) 'source_url': custom.url,
+          },
+        },
     ],
   };
   return const JsonEncoder.withIndent('  ').convert(data);
@@ -72,10 +88,19 @@ Result<BundleJson> decodeBundleJson(String text) {
       continue;
     }
     final gitRef = entry['git_ref'];
+    final ref = gitRef is String && gitRef.trim().isNotEmpty ? gitRef.trim() : null;
+    final source = entry['source'];
+    final sourceUrl = entry['source_url'];
     items.add(
       BundleJsonItem(
         addonId: id.trim(),
-        gitRef: gitRef is String && gitRef.trim().isNotEmpty ? gitRef.trim() : null,
+        gitRef: ref,
+        custom: customAddonFrom(
+          addonId: id.trim(),
+          source: source is String ? source : null,
+          url: sourceUrl is String ? sourceUrl : null,
+          gitRef: ref,
+        ),
       ),
     );
   }

@@ -3,27 +3,24 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_reorderable_grid_view/entities/reorderable_animation_config.dart';
-import 'package:flutter_reorderable_grid_view/widgets/widgets.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import 'package:freecad_launcher/core/format.dart';
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
-import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
 import 'package:freecad_launcher/l10n/gen/app_localizations.dart';
 import 'package:freecad_launcher/state/app_services.dart';
 import 'package:freecad_launcher/ui/profiles/profile_actions.dart';
 import 'package:freecad_launcher/ui/profiles/profile_detail_view.dart';
 import 'package:freecad_launcher/ui/profiles/profile_dialogs.dart';
-import 'package:freecad_launcher/ui/profiles/profile_icon_data.dart';
+import 'package:freecad_launcher/ui/profiles/profile_icon_tile.dart';
 import 'package:freecad_launcher/ui/profiles/profile_manifest_dialogs.dart';
 import 'package:freecad_launcher/ui/shell/section_shortcuts.dart';
-import 'package:freecad_launcher/ui/theme/profile_palette_theme.dart';
 import 'package:freecad_launcher/ui/widgets/compact_badge.dart';
 import 'package:freecad_launcher/ui/widgets/empty_state.dart';
+import 'package:freecad_launcher/ui/widgets/master_detail.dart';
 
-const double _compactLayoutWidth = 440;
+const double _compactLayoutWidth = 340;
 
 class ProfilesView extends SignalStatefulWidget {
   const ProfilesView({super.key});
@@ -35,13 +32,12 @@ class ProfilesView extends SignalStatefulWidget {
 class ProfilesViewState extends State<ProfilesView> implements SectionShortcuts {
   bool _started = false;
   String? _selectedProfileId;
+  bool _sideBySide = false;
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
-  final ScrollController _gridScrollController = ScrollController();
 
   @override
   void dispose() {
-    _gridScrollController.dispose();
     _searchFocusNode.dispose();
     _searchController.dispose();
     super.dispose();
@@ -58,26 +54,51 @@ class ProfilesViewState extends State<ProfilesView> implements SectionShortcuts 
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final controller = AppScope.of(context).profiles;
     final profiles = controller.profiles.value;
     final loaded = controller.profilesLoaded.value;
     final error = controller.profilesError.value;
-    final query = _searchController.text;
-    final normalizedQuery = query.trim().toLowerCase();
+    final normalizedQuery = _searchController.text.trim().toLowerCase();
     final visibleProfiles = normalizedQuery.isEmpty
         ? profiles
         : profiles
               .where((profile) => profile.name.toLowerCase().contains(normalizedQuery))
               .toList();
 
-    final selectedId = _selectedProfileId;
-    if (selectedId != null && profiles.any((profile) => profile.id == selectedId)) {
-      return ProfileDetailView(
-        profileId: selectedId,
-        onBack: () => setState(() => _selectedProfileId = null),
-      );
-    }
+    final opened = profiles.any((profile) => profile.id == _selectedProfileId);
+    final selectedId = opened ? _selectedProfileId : profiles.firstOrNull?.id;
+
+    return MasterDetail(
+      opened: opened,
+      onBack: () => setState(() => _selectedProfileId = null),
+      detail: selectedId == null || error != null || !loaded
+          ? null
+          : (onBack) => ProfileDetailView(profileId: selectedId, onBack: onBack),
+      list: (sideBySide) {
+        _sideBySide = sideBySide;
+        return _list(
+          context,
+          profiles: profiles,
+          visible: visibleProfiles,
+          loaded: loaded,
+          error: error,
+          selectedId: sideBySide ? selectedId : null,
+        );
+      },
+    );
+  }
+
+  Widget _list(
+    BuildContext context, {
+    required List<Profile> profiles,
+    required List<Profile> visible,
+    required bool loaded,
+    required Object? error,
+    required String? selectedId,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final query = _searchController.text;
+    final filtered = query.trim().isNotEmpty;
 
     Widget body;
     if (error != null) {
@@ -99,43 +120,33 @@ class ProfilesViewState extends State<ProfilesView> implements SectionShortcuts 
           label: Text(l10n.profilesNew),
         ),
       );
-    } else if (visibleProfiles.isEmpty) {
+    } else if (visible.isEmpty) {
       body = Center(child: Text(l10n.profilesNoMatches));
     } else {
-      body = ReorderableBuilder.builder(
-        // The grid is filtered on every keystroke: a fading-out card would be
-        // drawn on top of the card re-inserted at the same slot.
-        animationConfig: const ReorderableAnimationConfig(
-          remove: ReorderableItemTransition(duration: Duration.zero),
-        ),
-        itemCount: visibleProfiles.length,
-        scrollController: _gridScrollController,
-        enableDraggable: normalizedQuery.isEmpty,
-        onReorder: (ReorderedListFunction<Profile> reorderedListFunction) {
-          unawaited(_persistOrder(reorderedListFunction(controller.profiles.value)));
+      body = ReorderableListView.builder(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        buildDefaultDragHandles: false,
+        itemCount: visible.length,
+        onReorderItem: (oldIndex, newIndex) {
+          final ordered = [...visible];
+          ordered.insert(newIndex, ordered.removeAt(oldIndex));
+          unawaited(_persistOrder(ordered));
         },
-        childBuilder: (itemBuilder) => GridView.builder(
-          controller: _gridScrollController,
-          padding: const EdgeInsets.all(12),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 380,
-            mainAxisExtent: 140,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-          ),
-          itemCount: visibleProfiles.length,
-          itemBuilder: (context, index) {
-            final profile = visibleProfiles[index];
-            return itemBuilder(
-              _ProfileCard(
-                key: ValueKey(profile.id),
-                profile: profile,
-                onOpen: () => setState(() => _selectedProfileId = profile.id),
-              ),
-              index,
-            );
-          },
-        ),
+        itemBuilder: (context, index) {
+          final profile = visible[index];
+          return ReorderableDelayedDragStartListener(
+            key: ValueKey(profile.id),
+            index: index,
+            enabled: !filtered,
+            child: _ProfileRow(
+              profile: profile,
+              index: index,
+              reorderable: !filtered,
+              selected: profile.id == selectedId,
+              onOpen: () => setState(() => _selectedProfileId = profile.id),
+            ),
+          );
+        },
       );
     }
 
@@ -147,16 +158,15 @@ class ProfilesViewState extends State<ProfilesView> implements SectionShortcuts 
           child: LayoutBuilder(
             builder: (context, constraints) {
               final compact = constraints.maxWidth < _compactLayoutWidth;
-              return Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.navProfiles,
-                      style: Theme.of(context).textTheme.titleLarge,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  if (compact) ...[
+              final title = Text(
+                l10n.navProfiles,
+                style: Theme.of(context).textTheme.titleLarge,
+                overflow: TextOverflow.ellipsis,
+              );
+              if (compact) {
+                return Row(
+                  children: [
+                    Expanded(child: title),
                     IconButton(
                       onPressed: () => _importProfile(context),
                       icon: const Icon(Icons.file_open_outlined),
@@ -168,19 +178,37 @@ class ProfilesViewState extends State<ProfilesView> implements SectionShortcuts 
                       icon: const Icon(Icons.add),
                       tooltip: l10n.profilesNew,
                     ),
-                  ] else ...[
-                    OutlinedButton.icon(
-                      onPressed: () => _importProfile(context),
-                      icon: const Icon(Icons.file_open_outlined),
-                      label: Text(l10n.profilesImport),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton.icon(
-                      onPressed: () => _createProfile(context),
-                      icon: const Icon(Icons.add),
-                      label: Text(l10n.profilesNew),
-                    ),
                   ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        title,
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            OutlinedButton(
+                              onPressed: () => _importProfile(context),
+                              child: Text(l10n.profilesImport),
+                            ),
+                            FilledButton.icon(
+                              onPressed: () => _createProfile(context),
+                              icon: const Icon(Icons.add),
+                              label: Text(l10n.profilesNew),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               );
             },
@@ -251,7 +279,7 @@ class ProfilesViewState extends State<ProfilesView> implements SectionShortcuts 
   @override
   void focusSearch() {
     final controller = AppScope.of(context).profiles;
-    if (_selectedProfileId != null || controller.profiles.value.isEmpty) {
+    if ((_selectedProfileId != null && !_sideBySide) || controller.profiles.value.isEmpty) {
       return;
     }
     _searchFocusNode.requestFocus();
@@ -272,10 +300,19 @@ class ProfilesViewState extends State<ProfilesView> implements SectionShortcuts 
   }
 }
 
-class _ProfileCard extends SignalWidget {
-  const _ProfileCard({super.key, required this.profile, required this.onOpen});
+class _ProfileRow extends SignalWidget {
+  const _ProfileRow({
+    required this.profile,
+    required this.index,
+    required this.reorderable,
+    required this.selected,
+    required this.onOpen,
+  });
 
   final Profile profile;
+  final int index;
+  final bool reorderable;
+  final bool selected;
   final VoidCallback onOpen;
 
   @override
@@ -295,15 +332,14 @@ class _ProfileCard extends SignalWidget {
       if (build != null) build.displayLabel,
       if (build != null) build.channel.name,
       '${l10n.profilesPythonVersion} ${profile.pythonVersion}',
-    ].join('  ·  ');
+    ].join(' · ');
 
-    final detailLine = [
-      '${l10n.profilesAddons}: $addons  ·  ${l10n.profilesPackages}: $packages',
-      [
-        if (size != null) '${l10n.profilesSize}: ${formatBytes(size)}',
-        '${l10n.profilesLastUsed}: ${formatProfileDateTime(l10n, profile.lastUsedAt)}',
-      ].join('  ·  '),
-    ].join('\n');
+    final contentLine = [
+      '${l10n.profilesAddons}: $addons',
+      '${l10n.profilesPackages}: $packages',
+      if (size != null) '${l10n.profilesSize}: ${formatBytes(size)}',
+    ].join(' · ');
+    final usedLine = '${l10n.profilesLastUsed}: ${formatProfileDateTime(l10n, profile.lastUsedAt)}';
 
     final badges = <Widget>[
       if (running)
@@ -331,84 +367,82 @@ class _ProfileCard extends SignalWidget {
         ? badges
         : [badges.first, CompactBadge(label: l10n.profilesMoreBadges(badges.length - 1))];
 
-    final baseTheme = Theme.of(context);
-    final scheme = profileColorScheme(profileColorOf(profile.iconColor), baseTheme.brightness);
-    return Theme(
-      data: baseTheme.copyWith(colorScheme: scheme),
-      child: Card(
-        margin: EdgeInsets.zero,
+    final theme = Theme.of(context);
+    Widget line(String text) =>
+        Text(text, style: theme.textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Material(
+        color: selected ? theme.colorScheme.primaryContainer : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
         child: InkWell(
+          borderRadius: BorderRadius.circular(8),
           onTap: onOpen,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Icon(profileIconOf(profile.icon), size: 34, color: scheme.primary),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                ReorderableDragStartListener(
+                  index: index,
+                  enabled: reorderable,
+                  child: MouseRegion(
+                    cursor: reorderable ? SystemMouseCursors.grab : MouseCursor.defer,
+                    child: Icon(
+                      Icons.drag_indicator,
+                      size: 18,
+                      color: reorderable ? theme.colorScheme.outline : Colors.transparent,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                ProfileIconTile(profile: profile),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 2,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             profile.name,
-                            style: baseTheme.textTheme.titleSmall?.copyWith(color: scheme.primary),
+                            style: theme.textTheme.titleSmall,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          Text(
-                            versionLine,
-                            style: baseTheme.textTheme.bodySmall,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          ...visibleBadges,
                         ],
                       ),
-                    ),
-                    PopupMenuButton<_ProfileAction>(
-                      onSelected: (action) => _handleAction(context, action),
-                      padding: EdgeInsets.zero,
-                      iconSize: 20,
-                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          value: _ProfileAction.duplicate,
-                          child: Text(l10n.profilesDuplicate),
-                        ),
-                        PopupMenuItem(
-                          value: _ProfileAction.export,
-                          child: Text(l10n.profilesExportManifest),
-                        ),
-                        PopupMenuItem(
-                          value: _ProfileAction.delete,
-                          child: Text(l10n.profilesDelete),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Expanded(
-                  child: Text(
-                    detailLine,
-                    style: baseTheme.textTheme.bodySmall,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                      line(versionLine),
+                      line(contentLine),
+                      line(usedLine),
+                    ],
                   ),
                 ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(child: Wrap(spacing: 4, runSpacing: 4, children: visibleBadges)),
-                    const SizedBox(width: 8),
-                    IconButton.filledTonal(
-                      onPressed: () => launchProfile(context, profile),
-                      icon: const Icon(Icons.play_arrow),
-                      tooltip: l10n.profilesLaunch,
+                PopupMenuButton<_ProfileAction>(
+                  onSelected: (action) => _handleAction(context, action),
+                  padding: EdgeInsets.zero,
+                  iconSize: 20,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: _ProfileAction.duplicate,
+                      child: Text(l10n.profilesDuplicate),
                     ),
+                    PopupMenuItem(
+                      value: _ProfileAction.export,
+                      child: Text(l10n.profilesExportManifest),
+                    ),
+                    PopupMenuItem(value: _ProfileAction.delete, child: Text(l10n.profilesDelete)),
                   ],
+                ),
+                IconButton(
+                  onPressed: () => launchProfile(context, profile),
+                  color: theme.colorScheme.primary,
+                  icon: const Icon(Icons.play_arrow),
+                  tooltip: l10n.profilesLaunch,
                 ),
               ],
             ),

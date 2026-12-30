@@ -16,6 +16,7 @@ import 'package:freecad_launcher/ui/shell/section_shortcuts.dart';
 import 'package:freecad_launcher/ui/widgets/compact_badge.dart';
 import 'package:freecad_launcher/ui/widgets/compact_dropdown.dart';
 import 'package:freecad_launcher/ui/widgets/empty_state.dart';
+import 'package:freecad_launcher/ui/widgets/section_header.dart';
 
 class MacrosView extends StatefulWidget {
   const MacrosView({super.key});
@@ -65,12 +66,10 @@ class MacrosViewState extends State<MacrosView>
     final l10n = AppLocalizations.of(context);
     return Column(
       children: [
-        TabBar(
+        SectionHeader(
+          title: l10n.navMacros,
           controller: _tabs,
-          tabs: [
-            Tab(text: l10n.macrosTabInstalled),
-            Tab(text: l10n.macrosTabCatalog),
-          ],
+          tabs: [l10n.macrosTabInstalled, l10n.macrosTabCatalog],
         ),
         Expanded(
           child: TabBarView(
@@ -166,8 +165,9 @@ class _CatalogTab extends SignalWidget {
     } else if (filtered.isEmpty) {
       body = Center(child: Text(l10n.macrosNoMatches));
     } else {
-      body = ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+      body = ListView.separated(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+        separatorBuilder: (context, index) => const Divider(),
         itemCount: filtered.length,
         itemBuilder: (context, index) {
           final macro = filtered[index];
@@ -189,7 +189,7 @@ class _CatalogTab extends SignalWidget {
       children: [
         if (freshness == CatalogFreshness.stale)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: Row(
               children: [
                 const Icon(Icons.warning_amber_outlined, size: 18),
@@ -199,7 +199,7 @@ class _CatalogTab extends SignalWidget {
             ),
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
           child: Row(
             children: [
               Expanded(
@@ -247,20 +247,14 @@ class _CatalogTab extends SignalWidget {
       return;
     }
     services.macros.selectedProfileId.value = profileId;
-    final result = await services.macros.install(
-      name: macro.name,
-      profileId: profileId,
-    );
+    final result = await services.macros.install(name: macro.name, profileId: profileId);
     if (!context.mounted) {
       return;
     }
     result.fold(
-      (_) => messenger.showSnackBar(
-        SnackBar(content: Text(l10n.macrosInstalledMessage)),
-      ),
-      (error) => messenger.showSnackBar(
-        SnackBar(content: Text('${l10n.macrosInstallFailed}: $error')),
-      ),
+      (_) => messenger.showSnackBar(SnackBar(content: Text(l10n.macrosInstalledMessage))),
+      (error) =>
+          messenger.showSnackBar(SnackBar(content: Text('${l10n.macrosInstallFailed}: $error'))),
     );
   }
 }
@@ -331,10 +325,7 @@ class _InstallMacroDialogState extends State<_InstallMacroDialog> {
               ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.bundlesCancel),
-        ),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.bundlesCancel)),
         if (profiles.isNotEmpty)
           FilledButton(
             onPressed: selected == null ? null : () => Navigator.of(context).pop(selected),
@@ -356,7 +347,7 @@ class _ProfilePicker extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final controller = AppScope.of(context).macros;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       child: Row(
         children: [
           if (profiles.isEmpty)
@@ -398,47 +389,44 @@ class _CatalogMacroTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: MacroIcon(macro: macro),
-        title: Text(macro.name),
-        subtitle: Text(
-          [
-            if (macro.comment.isNotEmpty) macro.comment,
-            if (macro.author.isNotEmpty) '${l10n.macrosAuthor}: ${macro.author}',
-            macro.hasLicense ? macro.license : l10n.macrosLicenseUnknown,
-            if (error != null) '${l10n.macrosInstallFailed}: $error',
-          ].join('\n'),
-          maxLines: 4,
-          overflow: TextOverflow.ellipsis,
-          style: error == null
-              ? null
-              : theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
-        ),
-        isThreeLine: true,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (installedCount > 0) ...[
-              CompactBadge(
-                label: l10n.addonsInstalledIn(installedCount),
-                tone: CompactBadgeTone.success,
-              ),
-              const SizedBox(width: 8),
-            ],
-            FilledButton.tonal(
-              onPressed: isInstalling ? null : onInstall,
-              child: isInstalling
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(l10n.macrosInstall),
+    return ListTile(
+      leading: MacroIcon(macro: macro),
+      title: Text(macro.name),
+      subtitle: Text(
+        [
+          if (macro.comment.isNotEmpty) macro.comment,
+          if (macro.author.isNotEmpty) '${l10n.macrosAuthor}: ${macro.author}',
+          macro.hasLicense ? macro.license : l10n.macrosLicenseUnknown,
+          if (error != null) '${l10n.macrosInstallFailed}: $error',
+        ].join('\n'),
+        maxLines: 4,
+        overflow: TextOverflow.ellipsis,
+        style: error == null
+            ? null
+            : theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+      ),
+      isThreeLine: true,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (installedCount > 0) ...[
+            CompactBadge(
+              label: l10n.addonsInstalledIn(installedCount),
+              tone: CompactBadgeTone.success,
             ),
+            const SizedBox(width: 8),
           ],
-        ),
+          FilledButton.tonal(
+            onPressed: isInstalling ? null : onInstall,
+            child: isInstalling
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(l10n.macrosInstall),
+          ),
+        ],
       ),
     );
   }

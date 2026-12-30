@@ -21,9 +21,9 @@ import 'package:freecad_launcher/ui/icons.dart';
 import 'package:freecad_launcher/ui/shell/section_shortcuts.dart';
 import 'package:freecad_launcher/ui/widgets/build_version_label.dart';
 import 'package:freecad_launcher/ui/widgets/compact_badge.dart';
-import 'package:freecad_launcher/ui/widgets/compact_dropdown.dart';
 import 'package:freecad_launcher/ui/widgets/form_row.dart';
 import 'package:freecad_launcher/ui/widgets/empty_state.dart';
+import 'package:freecad_launcher/ui/widgets/section_header.dart';
 
 String _stageLabel(AppLocalizations l10n, InstallStage stage) {
   return switch (stage) {
@@ -89,20 +89,13 @@ class BuildsViewState extends State<BuildsView> implements SectionShortcuts {
       length: 3,
       child: Column(
         children: [
-          TabBar(
-            tabs: [
-              Tab(text: l10n.versionsTabInstalled),
-              Tab(text: l10n.versionsTabAvailable),
-              Tab(text: l10n.versionsTabCustom),
-            ],
+          SectionHeader(
+            title: l10n.navVersions,
+            tabs: [l10n.versionsTabInstalled, l10n.versionsTabAvailable, l10n.versionsTabCustom],
           ),
           Expanded(
             child: TabBarView(
-              children: [
-                const _InstalledTab(),
-                const _AvailableTab(),
-                const _CustomTab(),
-              ],
+              children: [const _InstalledTab(), const _AvailableTab(), const _CustomTab()],
             ),
           ),
         ],
@@ -128,20 +121,92 @@ class _InstalledTab extends SignalWidget {
       );
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.all(8),
-      itemCount: builds.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 8),
-      itemBuilder: (context, index) =>
-          _InstalledBuildTile(buildInfo: builds[index]),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= _tableWidth;
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          children: [
+            Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  if (columns)
+                    _BuildColumns(
+                      header: true,
+                      python: l10n.versionsPython,
+                      size: l10n.versionsSize,
+                      arch: l10n.versionsArch,
+                    ),
+                  for (final (index, build) in builds.indexed) ...[
+                    if (columns || index > 0) const Divider(),
+                    _InstalledBuildTile(buildInfo: build, columns: columns),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Narrowest list that shows Python, size and architecture as columns.
+const double _tableWidth = 760;
+
+/// The fixed columns of the installed table, for its header and its rows.
+class _BuildColumns extends StatelessWidget {
+  const _BuildColumns({
+    this.header = false,
+    required this.python,
+    required this.size,
+    required this.arch,
+  });
+
+  final bool header;
+  final String python;
+  final String size;
+  final String arch;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget cell(double width, String text) => SizedBox(
+      width: width,
+      child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+    final style = Theme.of(context).textTheme.bodySmall;
+    final cells = [cell(70, python), cell(90, size), cell(90, arch)];
+    if (!header) {
+      return DefaultTextStyle.merge(
+        style: style,
+        child: Row(mainAxisSize: MainAxisSize.min, children: cells),
+      );
+    }
+    final density = Theme.of(context).visualDensity.baseSizeAdjustment.dx;
+    return Padding(
+      // The horizontal padding of a ListTile.
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 24, 8),
+      child: DefaultTextStyle.merge(
+        style: style,
+        child: Row(
+          children: [
+            Expanded(child: Text(AppLocalizations.of(context).versionsVersion)),
+            ...cells,
+            SizedBox(width: 3 * (48 + density)),
+          ],
+        ),
+      ),
     );
   }
 }
 
 class _InstalledBuildTile extends SignalWidget {
-  const _InstalledBuildTile({required this.buildInfo});
+  const _InstalledBuildTile({required this.buildInfo, required this.columns});
 
   final Build buildInfo;
+  final bool columns;
 
   @override
   Widget build(BuildContext context) {
@@ -157,22 +222,21 @@ class _InstalledBuildTile extends SignalWidget {
     }
 
     final subtitle = [
-      if (buildInfo.sizeBytes != null)
-        '${l10n.versionsSize}: ${formatBytes(buildInfo.sizeBytes!)}',
-      if (buildInfo.pythonVersion != null)
-        '${l10n.versionsPython}: ${buildInfo.pythonVersion}',
+      if (buildInfo.sizeBytes != null) '${l10n.versionsSize}: ${formatBytes(buildInfo.sizeBytes!)}',
+      if (buildInfo.pythonVersion != null) '${l10n.versionsPython}: ${buildInfo.pythonVersion}',
       buildInfo.arch,
     ].join('  ·  ');
 
-    final tile = ListTile(
+    return ListTile(
       leading: Icon(FreeCADIcons.freecad, color: theme.colorScheme.primary),
-      title: Row(
+      title: Wrap(
+        spacing: 8,
+        runSpacing: 2,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Flexible(child: Text(buildInfo.displayLabel, overflow: TextOverflow.ellipsis)),
-          const SizedBox(width: 8),
+          Text(buildInfo.displayLabel, overflow: TextOverflow.ellipsis),
           CompactBadge(label: buildInfo.channel.name),
-          if (buildInfo.status != BuildStatus.installed) ...[
-            const SizedBox(width: 8),
+          if (buildInfo.status != BuildStatus.installed)
             CompactBadge(
               icon: Icons.warning_amber_outlined,
               label: buildInfo.status == BuildStatus.missing
@@ -180,9 +244,7 @@ class _InstalledBuildTile extends SignalWidget {
                   : l10n.versionsStatusBroken,
               tone: CompactBadgeTone.danger,
             ),
-          ],
-          if (buildUpdate != null) ...[
-            const SizedBox(width: 8),
+          if (buildUpdate != null)
             CompactBadge(
               icon: Icons.system_update_alt,
               label:
@@ -190,13 +252,12 @@ class _InstalledBuildTile extends SignalWidget {
                   '${buildVersionLabel(buildUpdate.latestVersion, l10n)}',
               tone: CompactBadgeTone.info,
             ),
-          ],
         ],
       ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(subtitle),
+          if (!columns) Text(subtitle),
           Text(
             buildInfo.localPath,
             style: theme.textTheme.bodySmall,
@@ -208,6 +269,12 @@ class _InstalledBuildTile extends SignalWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (columns)
+            _BuildColumns(
+              python: buildInfo.pythonVersion ?? '—',
+              size: buildInfo.sizeBytes == null ? '—' : formatBytes(buildInfo.sizeBytes!),
+              arch: buildInfo.arch,
+            ),
           IconButton(
             icon: const Icon(Icons.edit_outlined),
             tooltip: l10n.versionsRelabel,
@@ -226,14 +293,9 @@ class _InstalledBuildTile extends SignalWidget {
         ],
       ),
     );
-    return Card(margin: EdgeInsets.zero, child: tile);
   }
 
-  Future<void> _verify(
-    BuildContext context,
-    BuildsController controller,
-    Build build,
-  ) async {
+  Future<void> _verify(BuildContext context, BuildsController controller, Build build) async {
     final l10n = AppLocalizations.of(context);
     final result = await controller.verify(build.id);
     if (!context.mounted) {
@@ -247,16 +309,10 @@ class _InstalledBuildTile extends SignalWidget {
       },
       (error) => error.toString(),
     );
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _relabel(
-    BuildContext context,
-    BuildsController controller,
-    Build build,
-  ) async {
+  Future<void> _relabel(BuildContext context, BuildsController controller, Build build) async {
     final l10n = AppLocalizations.of(context);
     final label = await showDialog<String>(
       context: context,
@@ -271,9 +327,9 @@ class _InstalledBuildTile extends SignalWidget {
     }
     final error = result.errorOrNull;
     if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${l10n.versionsRelabelFailed}: $error')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('${l10n.versionsRelabelFailed}: $error')));
     }
   }
 
@@ -312,9 +368,9 @@ class _InstalledBuildTile extends SignalWidget {
     }
     final error = result.errorOrNull;
     if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${l10n.versionsRemoveFailed}: $error')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('${l10n.versionsRemoveFailed}: $error')));
     }
   }
 }
@@ -378,14 +434,8 @@ class _RelabelDialogState extends State<_RelabelDialog> {
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.versionsCancel),
-        ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(l10n.versionsRelabelSave),
-        ),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.versionsCancel)),
+        FilledButton(onPressed: _submit, child: Text(l10n.versionsRelabelSave)),
       ],
     );
   }
@@ -409,8 +459,7 @@ class _AvailableTabState extends State<_AvailableTab> {
       return;
     }
     final controller = AppScope.of(context).builds;
-    if (controller.catalogFreshness.value != null ||
-        controller.availableBuilds.value.isNotEmpty) {
+    if (controller.catalogFreshness.value != null || controller.availableBuilds.value.isNotEmpty) {
       return;
     }
     _requested = true;
@@ -433,8 +482,7 @@ class _AvailableTabState extends State<_AvailableTab> {
     };
     final loading = controller.loadingCatalog.value;
     final error = controller.catalogError.value;
-    final stale =
-        controller.catalogFreshness.value == CatalogFreshness.stale;
+    final stale = controller.catalogFreshness.value == CatalogFreshness.stale;
 
     Widget body;
     if (error != null && candidates.isEmpty) {
@@ -470,23 +518,35 @@ class _AvailableTabState extends State<_AvailableTab> {
         ),
       );
     } else {
-      body = ListView.separated(
-        padding: const EdgeInsets.all(8),
-        itemCount: candidates.length,
-        separatorBuilder: (context, index) => const SizedBox(height: 8),
-        itemBuilder: (context, index) =>
-            _AvailableBuildTile(candidate: candidates[index]),
+      body = ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        children: [
+          Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (final (index, candidate) in candidates.indexed) ...[
+                  if (index > 0) const Divider(),
+                  _AvailableBuildTile(candidate: candidate),
+                ],
+              ],
+            ),
+          ),
+        ],
       );
     }
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (stale)
-                Expanded(
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: Row(
                     children: [
                       const Icon(Icons.warning_amber_outlined, size: 18),
@@ -494,46 +554,47 @@ class _AvailableTabState extends State<_AvailableTab> {
                       Expanded(child: Text(l10n.versionsStaleCatalog)),
                     ],
                   ),
-                )
-              else
-                const Spacer(),
-              SizedBox(
-                width: 130,
-                child: CompactDropdown<BuildChannel>(
-                  value: _channel,
-                  items: [
-                    DropdownMenuItem(
-                      value: BuildChannel.stable,
-                      child: Text(l10n.versionsChannelStable),
-                    ),
-                    DropdownMenuItem(
-                      value: BuildChannel.rc,
-                      child: Text(l10n.versionsChannelRc),
-                    ),
-                    DropdownMenuItem(
-                      value: BuildChannel.weekly,
-                      child: Text(l10n.versionsChannelWeekly),
-                    ),
-                    DropdownMenuItem(
-                      value: BuildChannel.legacy,
-                      child: Text(l10n.versionsChannelLegacy),
-                    ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() => _channel = value);
-                    }
-                  },
                 ),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  SegmentedButton<BuildChannel>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: BuildChannel.stable,
+                        label: Text(l10n.versionsChannelStable),
+                      ),
+                      ButtonSegment(value: BuildChannel.rc, label: Text(l10n.versionsChannelRc)),
+                      ButtonSegment(
+                        value: BuildChannel.weekly,
+                        label: Text(l10n.versionsChannelWeekly),
+                      ),
+                      ButtonSegment(
+                        value: BuildChannel.legacy,
+                        label: Text(l10n.versionsChannelLegacy),
+                      ),
+                    ],
+                    selected: {_channel},
+                    onSelectionChanged: (value) => setState(() => _channel = value.single),
+                  ),
+                  TextButton.icon(
+                    onPressed: loading ? null : () => controller.loadCatalog(forceRefresh: true),
+                    icon: const Icon(Icons.refresh),
+                    label: Text(l10n.versionsRefresh),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              TextButton.icon(
-                onPressed: loading
-                    ? null
-                    : () => controller.loadCatalog(forceRefresh: true),
-                icon: const Icon(Icons.refresh),
-                label: Text(l10n.versionsRefresh),
-              ),
+              const SizedBox(height: 8),
+              Text(switch (_channel) {
+                BuildChannel.rc => l10n.versionsChannelRcHint,
+                BuildChannel.weekly => l10n.versionsChannelWeeklyHint,
+                BuildChannel.legacy => l10n.versionsChannelLegacyHint,
+                _ => l10n.versionsChannelStableHint,
+              }, style: Theme.of(context).textTheme.bodySmall),
             ],
           ),
         ),
@@ -559,8 +620,7 @@ class _AvailableBuildTile extends SignalWidget {
 
     final subtitle = [
       '${l10n.versionsSize}: ${formatBytes(candidate.sizeBytes)}',
-      if (candidate.pythonVersion != null)
-        '${l10n.versionsPython}: ${candidate.pythonVersion}',
+      if (candidate.pythonVersion != null) '${l10n.versionsPython}: ${candidate.pythonVersion}',
       candidate.assetName,
     ].join('  ·  ');
     final detail = progress == null ? '' : _progressDetail(progress);
@@ -573,10 +633,7 @@ class _AvailableBuildTile extends SignalWidget {
         child: Text(l10n.versionsCancel),
       );
     } else if (installed) {
-      trailing = CompactBadge(
-        label: l10n.versionsTabInstalled,
-        tone: CompactBadgeTone.success,
-      );
+      trailing = CompactBadge(label: l10n.versionsTabInstalled, tone: CompactBadgeTone.success);
     } else {
       trailing = FilledButton(
         onPressed: () => _install(context, controller, candidate),
@@ -584,24 +641,18 @@ class _AvailableBuildTile extends SignalWidget {
       );
     }
 
-    final tile = ListTile(
+    return ListTile(
       leading: Icon(FreeCADIcons.freecad, color: theme.colorScheme.primary),
       title: Row(
         children: [
           Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
           if (candidate.channel == BuildChannel.weekly) ...[
             const SizedBox(width: 8),
-            CompactBadge(
-              label: l10n.versionsChannelWeekly,
-              tone: CompactBadgeTone.warning,
-            ),
+            CompactBadge(label: l10n.versionsChannelWeekly, tone: CompactBadgeTone.warning),
           ],
           if (candidate.channel == BuildChannel.rc) ...[
             const SizedBox(width: 8),
-            CompactBadge(
-              label: l10n.versionsChannelRc,
-              tone: CompactBadgeTone.info,
-            ),
+            CompactBadge(label: l10n.versionsChannelRc, tone: CompactBadgeTone.info),
           ],
           if (candidate.channel == BuildChannel.legacy) ...[
             const SizedBox(width: 8),
@@ -618,10 +669,7 @@ class _AvailableBuildTile extends SignalWidget {
             LinearProgressIndicator(value: progress.fraction),
             const SizedBox(height: 4),
             Text(
-              [
-                _stageLabel(l10n, progress.stage),
-                if (detail.isNotEmpty) detail,
-              ].join('  ·  '),
+              [_stageLabel(l10n, progress.stage), if (detail.isNotEmpty) detail].join('  ·  '),
               style: theme.textTheme.labelSmall,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -630,15 +678,12 @@ class _AvailableBuildTile extends SignalWidget {
           if (error != null)
             Text(
               '${l10n.versionsInstallFailed}: $error',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.error,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
             ),
         ],
       ),
       trailing: trailing,
     );
-    return Card(margin: EdgeInsets.zero, child: tile);
   }
 
   Future<void> _install(
@@ -664,11 +709,7 @@ class _AvailableBuildTile extends SignalWidget {
       _ => null,
     };
     if (warning != null) {
-      final confirmed = await _confirmChannelInstall(
-        context,
-        warning.title,
-        warning.message,
-      );
+      final confirmed = await _confirmChannelInstall(context, warning.title, warning.message);
       if (confirmed != true) {
         return;
       }
@@ -679,11 +720,7 @@ class _AvailableBuildTile extends SignalWidget {
     }
   }
 
-  Future<bool?> _confirmChannelInstall(
-    BuildContext context,
-    String title,
-    String message,
-  ) {
+  Future<bool?> _confirmChannelInstall(BuildContext context, String title, String message) {
     final l10n = AppLocalizations.of(context);
     return showDialog<bool>(
       context: context,
@@ -787,9 +824,7 @@ class _CustomTabState extends State<_CustomTab> with AutomaticKeepAliveClientMix
     }
     final messenger = ScaffoldMessenger.of(context);
     result.fold(
-      (_) => messenger.showSnackBar(
-        SnackBar(content: Text(l10n.versionsCustomPythonSaved)),
-      ),
+      (_) => messenger.showSnackBar(SnackBar(content: Text(l10n.versionsCustomPythonSaved))),
       (error) => messenger.showSnackBar(
         SnackBar(content: Text('${l10n.versionsCustomPythonFailed}: $error')),
       ),
@@ -844,18 +879,15 @@ class _CustomTabState extends State<_CustomTab> with AutomaticKeepAliveClientMix
         _labelController.clear();
         _checksumController.clear();
         messenger.showSnackBar(
-          SnackBar(
-            content: Text('${l10n.versionsCustomImported}: ${build.displayLabel}'),
-          ),
+          SnackBar(content: Text('${l10n.versionsCustomImported}: ${build.displayLabel}')),
         );
         tabController.animateTo(0);
         if (build.pythonVersion == null) {
           unawaited(_offerPythonPicker(build.id));
         }
       },
-      (error) => messenger.showSnackBar(
-        SnackBar(content: Text('${l10n.versionsCustomFailed}: $error')),
-      ),
+      (error) =>
+          messenger.showSnackBar(SnackBar(content: Text('${l10n.versionsCustomFailed}: $error'))),
     );
   }
 
@@ -876,9 +908,9 @@ class _CustomTabState extends State<_CustomTab> with AutomaticKeepAliveClientMix
     return Align(
       alignment: Alignment.topLeft,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 640),
+        constraints: const BoxConstraints(maxWidth: 680),
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           children: [
             FormRow(
               label: l10n.versionsCustomSource,
@@ -925,10 +957,7 @@ class _CustomTabState extends State<_CustomTab> with AutomaticKeepAliveClientMix
               ),
               if (_progressDetail(progress).isNotEmpty) ...[
                 const SizedBox(height: 2),
-                Text(
-                  _progressDetail(progress),
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
+                Text(_progressDetail(progress), style: Theme.of(context).textTheme.labelSmall),
               ],
             ],
           ],

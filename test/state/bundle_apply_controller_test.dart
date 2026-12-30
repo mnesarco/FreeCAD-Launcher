@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:freecad_launcher/core/errors.dart';
 import 'package:freecad_launcher/core/result.dart';
 import 'package:freecad_launcher/domain/addons/addon_dependencies.dart';
+import 'package:freecad_launcher/domain/addons/addon_source.dart';
 import 'package:freecad_launcher/domain/bundles/bundle_planner.dart';
 import 'package:freecad_launcher/state/bundle_apply_controller.dart';
 
@@ -50,6 +51,15 @@ void main() {
             calls.add(_Call('install', addonId, branchRef, selection: selection));
             return const Ok(null);
           },
+      installCustom:
+          ({
+            required CustomAddon addon,
+            required String profileId,
+            AddonDependencySelection? selection,
+          }) async {
+            calls.add(_Call('custom', addon.addonId, addon.gitRef ?? '', selection: selection));
+            return const Ok(null);
+          },
       update:
           ({required String addonId, required String branchRef, required String profileId}) async {
             calls.add(_Call('update', addonId, branchRef));
@@ -87,6 +97,29 @@ void main() {
     expect(controller.total.value, 5);
   });
 
+  test('installs a custom addon from its own source', () async {
+    await controller.apply(
+      profileId: 'profile-1',
+      items: const [
+        BundleApplyPlanItem(
+          addonId: 'MyAddon',
+          action: BundleItemAction.install,
+          custom: (
+            addonId: 'MyAddon',
+            source: AddonSource.symlink,
+            url: null,
+            path: '/dev/MyAddon',
+            gitRef: null,
+          ),
+        ),
+      ],
+      selection: AddonDependencySelection.none,
+    );
+
+    expect(calls.single.kind, 'custom');
+    expect(calls.single.selection, AddonDependencySelection.none);
+  });
+
   test('does not install requirements when not requested', () async {
     await controller.apply(
       profileId: 'profile-1',
@@ -111,6 +144,12 @@ void main() {
             }
             return const Ok(null);
           },
+      installCustom:
+          ({
+            required CustomAddon addon,
+            required String profileId,
+            AddonDependencySelection? selection,
+          }) async => const Ok(null),
       update:
           ({required String addonId, required String branchRef, required String profileId}) async =>
               const Ok(null),
@@ -141,6 +180,12 @@ void main() {
             await gate.future;
             return const Ok(null);
           },
+      installCustom:
+          ({
+            required CustomAddon addon,
+            required String profileId,
+            AddonDependencySelection? selection,
+          }) async => const Ok(null),
       update:
           ({required String addonId, required String branchRef, required String profileId}) async =>
               const Ok(null),

@@ -28,17 +28,17 @@ class EmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 88,
-                height: 88,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primaryContainer,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon, size: 40, color: theme.colorScheme.onPrimaryContainer),
+                child: Icon(icon, size: 26, color: theme.colorScheme.onPrimaryContainer),
               ),
               const SizedBox(height: 16),
-              Text(title, style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
-              const SizedBox(height: 8),
+              Text(title, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+              const SizedBox(height: 6),
               Text(
                 message,
                 style: theme.textTheme.bodyMedium?.copyWith(

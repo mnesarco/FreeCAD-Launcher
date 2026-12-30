@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import 'package:path/path.dart' as p;
 
+import 'package:freecad_launcher/domain/addons/repository_archive.dart';
+
 const int maxAddonIdLength = 64;
 
 enum AddonIdIssue { empty, tooLong, invalidCharacters, reserved }
@@ -49,6 +51,16 @@ String? addonIdFromRepositoryUrl(String repositoryUrl) {
   }
   final normalized = name.trim();
   return normalized.isEmpty ? null : normalized;
+}
+
+String? repositoryAddonId(String repositoryUrl, ArchiveResolution resolution) {
+  final uri = resolution.uri;
+  if (uri == null) {
+    return null;
+  }
+  return resolution.direct
+      ? addonIdFromArchivePath(uri.path)
+      : addonIdFromRepositoryUrl(repositoryUrl);
 }
 
 String? addonIdFromArchivePath(String archivePath) {

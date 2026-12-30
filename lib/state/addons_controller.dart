@@ -1154,7 +1154,7 @@ class AddonsController {
     if (uri == null) {
       return Future.value(Err(_archiveResolutionError(resolution.issue!)));
     }
-    final addonId = _repositoryAddonId(repositoryUrl, resolution);
+    final addonId = repositoryAddonId(repositoryUrl, resolution);
     if (addonId == null) {
       return Future.value(
         const Err(AppError(message: 'Could not derive the addon id from the repository URL')),
@@ -1207,7 +1207,7 @@ class AddonsController {
     if (uri == null) {
       return Future.value(Err(_archiveResolutionError(resolution.issue!)));
     }
-    if (_repositoryAddonId(repositoryUrl, resolution) != addonId) {
+    if (repositoryAddonId(repositoryUrl, resolution) != addonId) {
       return Future.value(
         const Err(AppError(message: 'The repository no longer matches this addon')),
       );
@@ -1346,15 +1346,34 @@ class AddonsController {
     String? archivePath,
     AddonDependencyHandler? onDependencies,
   }) {
-    final source = addonSourceFromStorage(addon.source);
-    switch (source) {
+    final custom = customAddonFrom(
+      addonId: addon.addonId,
+      source: addon.source,
+      url: addon.sourceUrl,
+      path: archivePath ?? addon.sourcePath,
+      gitRef: addon.gitRef,
+    );
+    if (custom == null) {
+      return Future.value(
+        const Err(AppError(message: 'Only custom addons can be installed this way')),
+      );
+    }
+    return installCustom(addon: custom, profileId: profileId, onDependencies: onDependencies);
+  }
+
+  Future<Result<void>> installCustom({
+    required CustomAddon addon,
+    required String profileId,
+    AddonDependencyHandler? onDependencies,
+  }) {
+    switch (addon.source) {
       case AddonSource.catalog:
         return Future.value(
           const Err(AppError(message: 'Only custom addons can be installed this way')),
         );
       case AddonSource.repo:
-        final repositoryUrl = addon.sourceUrl;
-        if (repositoryUrl == null || repositoryUrl.trim().isEmpty) {
+        final repositoryUrl = addon.url;
+        if (repositoryUrl == null) {
           return Future.value(const Err(AppError(message: 'Repository URL is missing')));
         }
         return installFromRepository(
@@ -1364,7 +1383,7 @@ class AddonsController {
           onDependencies: onDependencies,
         );
       case AddonSource.zip:
-        final path = archivePath ?? addon.sourcePath;
+        final path = addon.path;
         if (path == null || !File(path).existsSync()) {
           return Future.value(const Err(AppError(message: 'Archive not found')));
         }
@@ -1375,7 +1394,7 @@ class AddonsController {
           onDependencies: onDependencies,
         );
       case AddonSource.symlink:
-        final path = addon.sourcePath;
+        final path = addon.path;
         if (path == null || !Directory(path).existsSync()) {
           return Future.value(const Err(AppError(message: 'Source directory not found')));
         }
@@ -1756,13 +1775,6 @@ class AddonsController {
   }
 
   String _safeFileToken(String value) => value.trim().replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '-');
-
-  String? _repositoryAddonId(String repositoryUrl, ArchiveResolution resolution) {
-    if (resolution.direct && resolution.uri != null) {
-      return addonIdFromArchivePath(resolution.uri!.path);
-    }
-    return addonIdFromRepositoryUrl(repositoryUrl);
-  }
 
   AppError _archiveResolutionError(ArchiveResolutionIssue issue) {
     final message = switch (issue) {

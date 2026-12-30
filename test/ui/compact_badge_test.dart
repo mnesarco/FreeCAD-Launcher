@@ -36,7 +36,16 @@ void main() {
     for (final (tone, expected) in cases) {
       await pumpBadge(tester, tone);
       expect(
-        tester.widget<Chip>(find.byType(Chip)).backgroundColor,
+        (tester
+                    .widget<Container>(
+                      find.descendant(
+                        of: find.byType(CompactBadge),
+                        matching: find.byType(Container),
+                      ),
+                    )
+                    .decoration!
+                as BoxDecoration)
+            .color,
         expected,
         reason: 'tone $tone',
       );

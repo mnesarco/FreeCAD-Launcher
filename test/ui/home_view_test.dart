@@ -11,6 +11,8 @@ import 'package:freecad_launcher/data/catalog/news_feed.dart';
 import 'package:freecad_launcher/data/catalog/releases_catalog.dart' show CatalogFreshness;
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
+import 'package:freecad_launcher/domain/builds/asset_classifier.dart';
+import 'package:freecad_launcher/domain/builds/freecad_version.dart';
 import 'package:freecad_launcher/l10n/gen/app_localizations.dart';
 import 'package:freecad_launcher/platform/addon_installer.dart';
 import 'package:freecad_launcher/platform/downloader.dart';
@@ -164,6 +166,35 @@ void main() {
     expect(find.text('Everything is up to date'), findsOneWidget);
     expect(find.text('FreeCAD 1.2 released'), findsOneWidget);
     expect(find.text('The 1.2 release brings a new sketcher.'), findsOneWidget);
+  });
+
+  testWidgets('the updates row opens the updates summary', (tester) async {
+    await seedInstalledBuild();
+    await db.profilesDao.save(sampleProfile());
+    await pumpHome(tester);
+    expect(
+      tester.widget<ListTile>(find.widgetWithText(ListTile, 'Everything is up to date')).onTap,
+      isNull,
+    );
+
+    services.builds.availableBuilds.value = [
+      BuildCandidate(
+        versionLabel: '1.1.4',
+        channel: BuildChannel.stable,
+        platform: BuildPlatform.linux,
+        arch: BuildArch.x86_64,
+        kind: BuildKind.appimage,
+        assetName: 'FreeCAD_1.1.4-Linux-x86_64-py311.AppImage',
+        downloadUrl: 'https://example.invalid/1.1.4',
+        sizeBytes: 1024,
+        version: FreeCadVersion.tryParse('1.1.4'),
+      ),
+    ];
+    await settle(tester);
+    await tester.tap(find.text('1 updates available'));
+    await settle(tester);
+
+    expect(find.text('Updates available'), findsOneWidget);
   });
 
   testWidgets('shows the brand hero with a live summary and quick actions', (tester) async {

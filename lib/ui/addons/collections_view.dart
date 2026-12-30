@@ -10,6 +10,7 @@ import 'package:freecad_launcher/core/result.dart';
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/domain/addons/addon.dart';
 import 'package:freecad_launcher/domain/addons/addon_dependencies.dart';
+import 'package:freecad_launcher/domain/addons/addon_source.dart';
 import 'package:freecad_launcher/domain/bundles/bundle_json.dart';
 import 'package:freecad_launcher/domain/bundles/bundle_planner.dart';
 import 'package:freecad_launcher/domain/bundles/bundle_rules.dart';
@@ -17,11 +18,14 @@ import 'package:freecad_launcher/l10n/gen/app_localizations.dart';
 import 'package:freecad_launcher/state/app_services.dart';
 import 'package:freecad_launcher/state/bundle_apply_controller.dart';
 import 'package:freecad_launcher/state/bundles_controller.dart';
+import 'package:freecad_launcher/ui/addons/add_addon_button.dart';
 import 'package:freecad_launcher/ui/addons/addon_icon.dart';
 import 'package:freecad_launcher/ui/addons/addon_picker_dialog.dart';
+import 'package:freecad_launcher/ui/addons/custom_addon_form.dart';
 import 'package:freecad_launcher/ui/widgets/compact_badge.dart';
 import 'package:freecad_launcher/ui/widgets/empty_state.dart';
 import 'package:freecad_launcher/ui/widgets/form_row.dart';
+import 'package:freecad_launcher/ui/widgets/master_detail.dart';
 
 class CollectionsTab extends SignalStatefulWidget {
   const CollectionsTab({super.key});
@@ -43,95 +47,102 @@ class _CollectionsTabState extends State<CollectionsTab> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final controller = AppScope.of(context).bundles;
-    final selectedId = _selectedBundleId;
-    if (selectedId != null && controller.byId(selectedId) != null) {
-      return BundleDetailView(
-        bundleId: selectedId,
-        onBack: () => setState(() => _selectedBundleId = null),
-      );
-    }
-
     final bundles = controller.bundles.value;
+    final opened = bundles.any((bundle) => bundle.id == _selectedBundleId);
+    final shownId = opened ? _selectedBundleId : bundles.firstOrNull?.id;
     final items = controller.items.value;
     final loading = controller.loading.value;
     final error = controller.error.value;
 
-    Widget body;
-    if (loading && bundles.isEmpty) {
-      body = const Center(child: CircularProgressIndicator());
-    } else if (error != null && bundles.isEmpty) {
-      body = EmptyState(
-        icon: Icons.error_outline,
-        title: l10n.bundlesLoadFailed,
-        message: error.toString(),
-      );
-    } else if (bundles.isEmpty) {
-      body = EmptyState(
-        icon: Icons.inventory_outlined,
-        title: l10n.bundlesEmptyTitle,
-        message: l10n.bundlesEmptyMessage,
-        action: FilledButton.icon(
-          onPressed: () => _createBundle(context),
-          icon: const Icon(Icons.add),
-          label: Text(l10n.bundlesCreate),
-        ),
-      );
-    } else {
-      body = ListView.builder(
-        padding: const EdgeInsets.all(12),
-        itemCount: bundles.length,
-        itemBuilder: (context, index) {
-          final bundle = bundles[index];
-          final count = items.where((item) => item.bundleId == bundle.id).length;
-          return Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              leading: const Icon(Icons.inventory_2_outlined),
-              title: Text(bundle.name),
-              subtitle: Text(
-                [
-                  if ((bundle.description ?? '').isNotEmpty) bundle.description!,
-                  l10n.bundlesItemCount(count),
-                ].join('\n'),
+    Widget list(bool sideBySide) {
+      Widget body;
+      if (loading && bundles.isEmpty) {
+        body = const Center(child: CircularProgressIndicator());
+      } else if (error != null && bundles.isEmpty) {
+        body = EmptyState(
+          icon: Icons.error_outline,
+          title: l10n.bundlesLoadFailed,
+          message: error.toString(),
+        );
+      } else if (bundles.isEmpty) {
+        body = EmptyState(
+          icon: Icons.inventory_outlined,
+          title: l10n.bundlesEmptyTitle,
+          message: l10n.bundlesEmptyMessage,
+          action: FilledButton.icon(
+            onPressed: () => _createBundle(context),
+            icon: const Icon(Icons.add),
+            label: Text(l10n.bundlesCreate),
+          ),
+        );
+      } else {
+        body = ListView.builder(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          itemCount: bundles.length,
+          itemBuilder: (context, index) {
+            final bundle = bundles[index];
+            final count = items.where((item) => item.bundleId == bundle.id).length;
+            return Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+                selected: sideBySide && bundle.id == shownId,
+                selectedTileColor: Theme.of(context).colorScheme.primaryContainer,
+                selectedColor: Theme.of(context).colorScheme.onSurface,
+                leading: const Icon(Icons.inventory_2_outlined),
+                title: Text(bundle.name),
+                subtitle: Text(
+                  [
+                    if ((bundle.description ?? '').isNotEmpty) bundle.description!,
+                    l10n.bundlesItemCount(count),
+                  ].join('\n'),
+                ),
+                isThreeLine: (bundle.description ?? '').isNotEmpty,
+                trailing: sideBySide ? null : const Icon(Icons.chevron_right),
+                onTap: () => setState(() => _selectedBundleId = bundle.id),
               ),
-              isThreeLine: (bundle.description ?? '').isNotEmpty,
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => setState(() => _selectedBundleId = bundle.id),
+            );
+          },
+        );
+      }
+
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 16, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _importBundle,
+                    icon: const Icon(Icons.file_open_outlined),
+                    label: Text(l10n.bundlesImport),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () => _createBundle(context),
+                    icon: const Icon(Icons.add),
+                    label: Text(l10n.bundlesCreate),
+                  ),
+                ],
+              ),
             ),
-          );
-        },
+          ),
+          const SizedBox(height: 8),
+          Expanded(child: body),
+        ],
       );
     }
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.addonsTabCollections,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              OutlinedButton.icon(
-                onPressed: _importBundle,
-                icon: const Icon(Icons.file_open_outlined),
-                label: Text(l10n.bundlesImport),
-              ),
-              const SizedBox(width: 8),
-              FilledButton.icon(
-                onPressed: () => _createBundle(context),
-                icon: const Icon(Icons.add),
-                label: Text(l10n.bundlesCreate),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        Expanded(child: body),
-      ],
+    return MasterDetail(
+      opened: opened,
+      onBack: () => setState(() => _selectedBundleId = null),
+      detail: shownId == null
+          ? null
+          : (onBack) => BundleDetailView(bundleId: shownId, onBack: onBack),
+      list: list,
     );
   }
 
@@ -188,7 +199,7 @@ class BundleDetailView extends SignalStatefulWidget {
   const BundleDetailView({super.key, required this.bundleId, required this.onBack});
 
   final String bundleId;
-  final VoidCallback onBack;
+  final VoidCallback? onBack;
 
   @override
   State<BundleDetailView> createState() => _BundleDetailViewState();
@@ -242,54 +253,48 @@ class _BundleDetailViewState extends State<BundleDetailView> {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            key: ValueKey(bundle.id),
+            padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
             children: [
               if ((bundle.description ?? '').isNotEmpty) ...[
                 Text(bundle.description!, style: Theme.of(context).textTheme.bodyMedium),
                 const SizedBox(height: 12),
               ],
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${l10n.bundlesItems} · ${l10n.bundlesItemCount(items.length)}',
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                          ),
-                          FilledButton.tonalIcon(
-                            onPressed: items.isEmpty ? null : () => _apply(context, bundle),
-                            icon: const Icon(Icons.playlist_add_check),
-                            label: Text(l10n.bundlesApply),
-                          ),
-                          const SizedBox(width: 8),
-                          FilledButton.tonalIcon(
-                            onPressed: () => _addAddon(context, bundle),
-                            icon: const Icon(Icons.add),
-                            label: Text(l10n.bundlesAddAddon),
-                          ),
-                        ],
+                      Expanded(
+                        child: Text(
+                          '${l10n.bundlesItems} · ${l10n.bundlesItemCount(items.length)}',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
                       ),
-                      const SizedBox(height: 8),
-                      if (items.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Text(
-                            l10n.bundlesNoItems,
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        )
-                      else
-                        for (final item in items) _BundleItemTile(bundleId: bundle.id, item: item),
+                      FilledButton.tonalIcon(
+                        onPressed: items.isEmpty ? null : () => _apply(context, bundle),
+                        icon: const Icon(Icons.playlist_add_check),
+                        label: Text(l10n.bundlesApply),
+                      ),
+                      const SizedBox(width: 8),
+                      AddAddonButton(
+                        onCatalog: () => _addAddon(context, bundle),
+                        onCustom: () => _addCustomAddon(context, bundle),
+                      ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  if (items.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        l10n.bundlesNoItems,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    )
+                  else
+                    for (final item in items) _BundleItemTile(bundleId: bundle.id, item: item),
+                ],
               ),
             ],
           ),
@@ -372,7 +377,7 @@ class _BundleDetailViewState extends State<BundleDetailView> {
     result.fold(
       (_) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.bundlesDeleted)));
-        widget.onBack();
+        widget.onBack?.call();
       },
       (error) =>
           messenger.showSnackBar(SnackBar(content: Text('${l10n.bundlesDeleteFailed}: $error'))),
@@ -402,13 +407,59 @@ class _BundleDetailViewState extends State<BundleDetailView> {
     if (addon == null || !context.mounted) {
       return;
     }
-    final controller = services.bundles;
-    await controller.addItem(
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await services.bundles.addItem(
       bundleId: bundle.id,
       addonId: addon.id,
       gitRef: addon.primaryBranch.gitRef,
     );
+    _reportSaveFailure(messenger, l10n, result);
   }
+
+  Future<void> _addCustomAddon(BuildContext context, Bundle bundle) async {
+    final l10n = AppLocalizations.of(context);
+    final controller = AppScope.of(context).bundles;
+    final addon = await showCustomAddonDialog(
+      context,
+      targetName: bundle.name,
+      actionLabel: l10n.bundlesAddAddon,
+      validate: (addonId) => controller.itemFor(bundle.id, addonId) == null
+          ? null
+          : l10n.bundlesCustomAlreadyAdded(addonId),
+    );
+    if (addon == null || !context.mounted) {
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await controller.addItem(
+      bundleId: bundle.id,
+      addonId: addon.addonId,
+      custom: addon,
+    );
+    _reportSaveFailure(messenger, l10n, result);
+  }
+
+  void _reportSaveFailure(
+    ScaffoldMessengerState messenger,
+    AppLocalizations l10n,
+    Result<void> result,
+  ) {
+    final failure = result.errorOrNull;
+    if (failure != null && messenger.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text('${l10n.bundlesSaveFailed}: $failure')));
+    }
+  }
+}
+
+String _customSummary(AppLocalizations l10n, CustomAddon addon) {
+  return [
+    customSourceName(l10n, addon.source),
+    if (hasUsableSource(addon)) ...[
+      addon.url ?? addon.path!,
+      ?addon.gitRef,
+    ] else
+      l10n.bundlesCustomUnavailable,
+  ].join('  ·  ');
 }
 
 class _BundleItemTile extends StatelessWidget {
@@ -421,7 +472,8 @@ class _BundleItemTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final services = AppScope.of(context);
-    final addon = services.addons.byId(item.addonId);
+    final custom = item.custom;
+    final addon = custom == null ? services.addons.byId(item.addonId) : null;
     final metadata = addon?.primaryBranch.metadata;
     final value = item.gitRef ?? addon?.primaryBranch.gitRef;
 
@@ -429,7 +481,9 @@ class _BundleItemTile extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: AddonIcon(base64Data: metadata?.iconBase64, size: 32),
       title: Text(addon?.displayName ?? item.addonId),
-      subtitle: addon == null
+      subtitle: custom != null
+          ? Text(_customSummary(l10n, custom))
+          : addon == null
           ? Text('${l10n.bundlesUnknownAddon}  ·  ${item.gitRef ?? ''}'.trim())
           : Row(
               children: [
@@ -625,7 +679,8 @@ class _BundleApplyDialogState extends State<BundleApplyDialog> {
     final profileId = _profileId ?? (profiles.isEmpty ? null : profiles.first.id);
     final plan = planBundleApply(
       entries: [
-        for (final item in bundleItems) BundlePlanEntry(addonId: item.addonId, gitRef: item.gitRef),
+        for (final item in bundleItems)
+          BundlePlanEntry(addonId: item.addonId, gitRef: item.gitRef, custom: item.custom),
       ],
       catalog: catalog,
       installed: [
@@ -637,6 +692,7 @@ class _BundleApplyDialogState extends State<BundleApplyDialog> {
               version: row.version,
               catalogLastUpdate: row.catalogLastUpdate,
               pinned: row.pinnedAt != null,
+              custom: row.custom,
             ),
       ],
     );
@@ -794,6 +850,16 @@ class _BundleApplyDialogState extends State<BundleApplyDialog> {
   }
 
   String _subtitle(AppLocalizations l10n, BundleApplyPlanItem item) {
+    if (item.custom case final custom?) {
+      return [
+        if (item.pinned) l10n.addonsPinned,
+        if (item.sourceConflict) l10n.bundlesCustomOtherSource,
+        _customSummary(l10n, custom),
+      ].join('  ·  ');
+    }
+    if (item.sourceConflict) {
+      return l10n.bundlesCustomOtherSource;
+    }
     if (item.action == BundleItemAction.unavailable) {
       if (item.isAddonMissing) {
         return l10n.bundlesApplyAddonMissing;
@@ -923,7 +989,7 @@ class _BundleImportDialogState extends State<BundleImportDialog> {
     final ids = {for (final addon in catalog) addon.id};
     return [
       for (final item in decoded.items)
-        if (!ids.contains(item.addonId)) item.addonId,
+        if (!item.isResolved(ids)) item.addonId,
     ];
   }
 
@@ -970,21 +1036,22 @@ class _Header extends StatelessWidget {
   const _Header({required this.title, required this.onBack, this.actions = const []});
 
   final String title;
-  final VoidCallback onBack;
+  final VoidCallback? onBack;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
+      padding: EdgeInsets.fromLTRB(onBack == null ? 20 : 8, 12, 16, 0),
       child: Row(
         children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back),
-            tooltip: l10n.addonsBack,
-            onPressed: onBack,
-          ),
+          if (onBack != null)
+            IconButton(
+              icon: const Icon(Icons.arrow_back),
+              tooltip: l10n.addonsBack,
+              onPressed: onBack,
+            ),
           Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
           ...actions,
         ],

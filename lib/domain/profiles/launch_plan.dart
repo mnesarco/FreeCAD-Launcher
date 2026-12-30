@@ -26,6 +26,7 @@ abstract final class LaunchPlanBuilder {
     List<String> userArguments = const [],
     bool appImageExtractAndRun = false,
     Map<String, String> profileEnvironment = const {},
+    List<String> macroPaths = const [],
   }) {
     final arguments = [...userArguments];
     if (arguments.contains('--version') &&
@@ -41,7 +42,14 @@ abstract final class LaunchPlanBuilder {
     applyProfileEnvironment(environment, profileEnvironment, platform: platform);
     return LaunchPlan(
       executable: executablePath,
-      arguments: [...arguments, '-u', paths.userCfg, '-s', paths.systemCfg],
+      arguments: [
+        ...arguments,
+        '-u',
+        paths.userCfg,
+        '-s',
+        paths.systemCfg,
+        for (final path in macroPaths) ...['-E', path],
+      ],
       environment: environment,
     );
   }

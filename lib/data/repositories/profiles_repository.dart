@@ -11,6 +11,7 @@ import 'package:freecad_launcher/core/errors.dart';
 import 'package:freecad_launcher/core/result.dart';
 import 'package:freecad_launcher/data/database.dart';
 import 'package:freecad_launcher/domain/builds/build_types.dart';
+import 'package:freecad_launcher/domain/profiles/macro_paths.dart';
 import 'package:freecad_launcher/domain/profiles/profile_env.dart';
 import 'package:freecad_launcher/domain/profiles/profile_icons.dart';
 import 'package:freecad_launcher/domain/profiles/profile_palette.dart';
@@ -99,6 +100,22 @@ class ProfilesRepository {
     );
     await _database.profilesDao.setEnvVars(profileId, updated.envVars, now);
     return Ok(updated);
+  }
+
+  Future<Result<void>> setMacroPaths({
+    required String profileId,
+    required List<String> paths,
+  }) async {
+    try {
+      final updated = await _database.profilesDao.setMacroPaths(
+        profileId,
+        encodeMacroPaths(paths),
+        _clock(),
+      );
+      return updated == 0 ? const Err(AppError(message: 'Profile not found')) : const Ok(null);
+    } on Object catch (error) {
+      return Err(AppError.from(error, retryable: true));
+    }
   }
 
   Future<Result<Profile>> create({
@@ -204,6 +221,7 @@ class ProfilesRepository {
       sortOrder: await _database.profilesDao.nextSortOrder(),
       description: source.description,
       envVars: source.envVars,
+      macroPaths: source.macroPaths,
       buildId: source.buildId,
       pythonVersion: source.pythonVersion,
       iconColor: source.iconColor,

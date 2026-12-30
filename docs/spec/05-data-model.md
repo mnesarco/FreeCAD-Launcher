@@ -5,17 +5,18 @@
 - **DB is an index, not the source of truth.** Installed builds, profiles, and addons exist on
   disk; the drift DB indexes them. On startup a reconciler marks entries whose files vanished
   as `missing`/`broken` instead of assuming the DB is right.
-- **Fresh start.** No migration from the prototype schema. `schemaVersion = 9`: v1 plus the
+- **Fresh start.** No migration from the prototype schema. `schemaVersion = 11`: v1 plus the
   nullable `builds.pythonPath` (D-020), `macros.license`/`macros.sizeBytes` (D-049, v3),
   `installed_addons.pinnedAt` (D-056, v4), `builds.label` (D-069, v5), the
   `installed_addons.source`/`sourcePath` provenance columns (D-085, v6),
   `profiles.sortOrder` (D-124, v7; backfilled with the previous name order) and
-  `profiles.envVars` (D-132, v8) and `profiles.icon` (D-133, v9), all added through
+  `profiles.envVars` (D-132, v8), `profiles.icon` (D-133, v9) and the `bundle_items`
+  `source`/`sourceUrl`/`sourcePath` columns (D-137, v10) and `profiles.macroPaths` (D-138, v11), all added through
   `onUpgrade` `addColumn`s.
 - All timestamps stored as ISO-8601 strings (`store_date_time_values_as_text: true` in
   `build.yaml`, matching `driftRuntimeOptions.defaultSerializer` in `main.dart`).
 
-## 2. Drift schema (v9)
+## 2. Drift schema (v11)
 
 ### `builds`
 
@@ -55,6 +56,7 @@ removed on failure (D-028).
 | `sortOrder` | int | manual grid order (D-124); all queries order by `sortOrder, name`; new profiles append |
 | `description` | text? | |
 | `envVars` | text? | JSON object of user-defined launch environment variables (D-132); `null` = none; launcher-managed keys are rejected, launch-only |
+| `macroPaths` | text? | JSON list of extra macro folders passed as `-E` at launch (D-138); `null` = none |
 | `buildId` | text | FK → `builds.id` |
 | `pythonVersion` | text | copied from the build at creation; the build must be installed with a detected Python (D-027); drives pip target dir |
 | `iconColor` | int? | profile palette seed (ARGB) for the card identity (D-125); `null` legacy rows fall back to the default palette color and are backfilled once at startup |
@@ -109,8 +111,11 @@ Index: unique `(profileId, name)`.
 | Column | Type | Notes |
 |---|---|---|
 | `bundleId` | text | FK, cascade delete |
-| `addonId` | text | catalog id |
+| `addonId` | text | catalog id, or the id of a custom addon |
 | `gitRef` | text? | preferred branch |
+| `source` | text | `catalog` \| `repo` \| `zip` \| `symlink` (D-137; default `catalog`) |
+| `sourceUrl` | text? | repository URL (`repo`) |
+| `sourcePath` | text? | local archive (`zip`) or folder (`symlink`) |
 
 PK: `(bundleId, addonId)`.
 
@@ -207,13 +212,16 @@ Rules:
   "description": "CAD + FEM essentials",
   "addons": [
     { "id": "A2plus", "git_ref": "master" },
-    { "id": "Fasteners", "git_ref": null }
+    { "id": "Fasteners", "git_ref": null },
+    { "id": "MyAddon", "git_ref": "main", "source": "repo", "source_url": "https://github.com/owner/MyAddon" }
   ]
 }
 ```
 
 Validation on import: `schema == 1`, non-empty name, each `id` exists in the catalog
-(warn and keep unresolved entries, marked `unresolved`).
+(warn and keep unresolved entries, marked `unresolved`). Custom addons add `source` and, for
+repositories, `source_url`; local paths are never written or read, so `zip` and `symlink` entries
+import as unresolved (D-137).
 
 ### 4.2 Profile manifest (JSON, portable)
 
